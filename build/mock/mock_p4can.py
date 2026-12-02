@@ -210,7 +210,8 @@ SERVICE = {"canEnter": True, "chinaRestore": True, "restoreTxOk": 12, "restoreTx
            "windowExpired": True,
            "eapNr": {"enabled": True, "prereq": False, "cacheValid": True,
                      "cacheHex": "1B0000000000", "stockRx": 12, "replayOk": 0,
-                     "replayFail": 0, "replayBusy": 0, "burst": 0}}
+                     "replayFail": 0, "replayBusy": 0, "burst": 0,
+                     "bootEligible": True, "windowDone": False}}
 SMARTSHIFT = {
     "profileSupported": True, "executionEnabled": False, "protocol": "AUTO",
     "state": "IDLE", "target": "NONE", "source": "NONE", "reason": "NONE",

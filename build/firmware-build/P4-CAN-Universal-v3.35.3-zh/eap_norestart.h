@@ -31,6 +31,10 @@
 #define EAP_NR_STOCK_FRESH_MS  2000u
 
 static volatile bool eapNrEnabled = true;
+// 只允许「本设备上电时 TLSSC 恢复已开启」的这一轮补发：
+// 运行中才打开恢复不补发，避免车机在唤醒状态被 10 Hz 改写 0x331 触发重启。
+static volatile bool eapNrBootEligible = false;
+static volatile bool eapNrWindowDone = false;
 static uint8_t eapNrFrame[8] = {};
 static volatile uint8_t eapNrFrameLen = 0;
 static volatile bool eapNrFrameValid = false;
@@ -77,6 +81,9 @@ static void eapNrLoad() {
     }
   }
   eapNrPersisted = eapNrFrameValid;
+  // serviceSettingsLoad() 在 eapNrLoad() 之前执行，这里读到的是本次上电的恢复开关。
+  eapNrBootEligible = chinaRestoreEnabled;
+  eapNrWindowDone = false;
 }
 
 static void eapNrPersistFrame() {
@@ -144,19 +151,17 @@ static void eapNrCache331(uint8_t dlc, const uint8_t *data) {
 // ── 周期补发 ─────────────────────────────────────────────────
 static void eapNrTick() {
   if (!eapNrEnabled) return;
-  if (!eapNrPrereq()) {
-    // TLSSC 恢复关掉后重新开窗，下次打开立即补发。
-    eapNrArmedMs = 0;
-    eapNrBurst = 0;
-    return;
-  }
+  // 运行中打开恢复：本次上电不补发，等设备重启后的那一轮。
+  if (!eapNrBootEligible) return;
+  if (!eapNrPrereq()) return;
+  if (eapNrWindowDone) return;
   if (!p4CanOnline[P4_CHASSIS] || !p4CanHandles[P4_CHASSIS]) return;
   if (!twaiReady || canTxAdministrativeHold || canUsbPassive()) return;
 
   const uint32_t now = (uint32_t)millis();
   if (eapNrArmedMs == 0) eapNrArmedMs = now ? now : 1u;
-  if ((uint32_t)(now - eapNrArmedMs) > EAP_NR_WINDOW_MS) return;
-  if (eapNrBurst >= EAP_NR_MAX_FRAMES) return;
+  if ((uint32_t)(now - eapNrArmedMs) > EAP_NR_WINDOW_MS) { eapNrWindowDone = true; return; }
+  if (eapNrBurst >= EAP_NR_MAX_FRAMES) { eapNrWindowDone = true; return; }
   if (!eapNrFrameValid) { eapNrReplaySkip++; return; }
 
   // 车自己在发 0x331 就让位，回到 chinaRestoreEcho 的读-改-重发。

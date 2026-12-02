@@ -54,3 +54,4 @@ build/firmware-build/P4-CAN-Universal-v3.35.3-zh/build/
 # 本地构建中间产物
 .derived/
 build/firmware-build/P4-CAN-Universal-v3.35.3-app-zh/build/
+build/firmware-build/P4-CAN-Universal-v3.35.3-app-eapnr/build/

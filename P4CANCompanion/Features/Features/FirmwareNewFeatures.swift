@@ -578,6 +578,30 @@ struct ServiceModeView: View {
     private var eapNr: [String: P4JSON] { object["eapNr"]?.objectValue ?? [:] }
     private var eapNrEnabled: Bool { eapNr["enabled"]?.boolValue ?? false }
 
+    /// EAP 补发状态：`bootEligible` / `windowDone` 只有 eapnr2 起才返回，旧固件自动省略这两行。
+    private var eapNrRows: [(String, String)] {
+        var rows: [(String, String)] = [
+            (L10n.t("前提", "Prerequisite"),
+             eapNr["prereq"]?.boolValue == true ? L10n.t("已满足", "Ready") : L10n.t("需开启恢复帧", "Turn on restore frames")),
+            (L10n.t("缓存", "Cache"),
+             eapNr["cacheValid"]?.boolValue == true ? (eapNr["cacheHex"]?.stringValue ?? "—") : "—"),
+            (L10n.t("车端 0x331", "Stock 0x331"), "\(eapNr["stockRx"]?.intValue ?? 0)"),
+            (L10n.t("补发 / 成功 / 失败 / 让位", "Burst / ok / fail / busy"),
+             "\(eapNr["burst"]?.intValue ?? 0) / \(eapNr["replayOk"]?.intValue ?? 0) / \(eapNr["replayFail"]?.intValue ?? 0) / \(eapNr["replayBusy"]?.intValue ?? 0)"),
+        ]
+        if eapNr["bootEligible"] != nil {
+            let armed = eapNr["bootEligible"]?.boolValue == true
+            rows.insert((L10n.t("本次上电可补发", "Eligible this boot"),
+                         armed ? L10n.t("是", "Yes") : L10n.t("否 · 需重启设备", "No · reboot device")), at: 1)
+        }
+        if eapNr["windowDone"] != nil {
+            let done = eapNr["windowDone"]?.boolValue == true
+            rows.append((L10n.t("补发窗口", "Replay window"),
+                         done ? L10n.t("已结束", "Finished") : L10n.t("进行中", "Active")))
+        }
+        return rows
+    }
+
     // v3.35.8 把免重启补发合并进 service-mode/stats（扁平的 cacheValid… 字段）。
     private var replayPresent: Bool { object["cacheValid"] != nil }
     private var replayCacheValid: Bool { object["cacheValid"]?.boolValue ?? false }
@@ -658,18 +682,12 @@ struct ServiceModeView: View {
                 } header: {
                     Text(L10n.t("TLSSC 免重启", "TLSSC no-reboot"))
                 } footer: {
-                    Text(L10n.t("上电后用缓存的 0x331 补发 60 秒，车机读配置时不再需要人工重启；车自己开始发 0x331 后自动让位。",
-                                "Replays the cached 0x331 for 60 s after boot so the car reads the patched config without a manual reboot; yields once stock 0x331 appears."))
+                    Text(L10n.t("只在设备上电后的 60 秒内补发；运行中才打开恢复不会补发，需要重启一次设备。车自己开始发 0x331 后自动让位。",
+                                "Replay runs only in the first 60 s after the device boots. Turning restore on while running does not replay — reboot the device once. It yields once the car sends its own 0x331."))
                 }
 
                 Section(L10n.t("EAP 补发状态", "EAP replay")) {
-                    FWStatusRows(rows: [
-                        (L10n.t("前提", "Prerequisite"), eapNr["prereq"]?.boolValue == true ? L10n.t("已满足", "Ready") : L10n.t("需开启恢复帧", "Turn on restore frames")),
-                        (L10n.t("缓存", "Cache"), eapNr["cacheValid"]?.boolValue == true ? (eapNr["cacheHex"]?.stringValue ?? "—") : "—"),
-                        (L10n.t("车端 0x331", "Stock 0x331"), "\(eapNr["stockRx"]?.intValue ?? 0)"),
-                        (L10n.t("补发 / 成功 / 失败 / 让位", "Burst / ok / fail / busy"),
-                         "\(eapNr["burst"]?.intValue ?? 0) / \(eapNr["replayOk"]?.intValue ?? 0) / \(eapNr["replayFail"]?.intValue ?? 0) / \(eapNr["replayBusy"]?.intValue ?? 0)"),
-                    ])
+                    FWStatusRows(rows: eapNrRows)
                 }
             }
 

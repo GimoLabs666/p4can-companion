@@ -5,7 +5,7 @@
 P4-CAN Universal / T2CAN Universal 的原生 iOS / iPadOS / macOS 控制台<br>
 Native iOS / iPadOS / macOS companion for P4-CAN Universal and T2CAN Universal
 
-[![version](https://img.shields.io/badge/version-3.68%20(89)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
+[![version](https://img.shields.io/badge/version-3.69%20(90)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
 
 **[下载 / Download](https://github.com/Kaiser-DMr/p4can-companion/releases/latest)** · [简体中文](#简体中文) · [English](#english)
 
@@ -95,7 +95,8 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 | 自编 v3.29.3 + 爆闪（fix5） | 独立的前/后爆闪页 |
 | 自编 v3.35.3-strobe-app | 3.35.3 全部功能 + 前后爆闪 + App 一键触发（中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe-app) |
 | 自编 v3.35.3-strobe1-zh | 上一版的纯中文包（已被上面的新包覆盖） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
-| 自编 v3.35.3-eapnr1-zh | 上一行 + EAP/TLSSC 免重启补发（参考 P4can-No-Reboot） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
+| 自编 v3.35.3-eapnr2 | 爆闪 + TLSSC 免重启（仅上电补发，修复封禁后车机频繁重启；中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-eapnr2) |
+| 自编 v3.35.3-eapnr1-zh | 上一版免重启（运行中开恢复会重复补帧，已被 eapnr2 取代） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
 | 官方 v3.35.6 | 灯光页内远光/后雾爆闪、Developer Test、语言、Service 强制注入、召唤版本 |
 | 官方 v3.35.8 | 语言（EN / 简中 / 繁中）、灯光爆闪与动态刹车灯、R79 驻车/召唤暂停、内置 0x331 缓存补发（TLSSC 免重启）；Service Mode 可看补发计数 |
 | 官方 T2CAN v3.30.x | 两路 CAN、车型含 Model S/X、NAG/ISA/DMS/TLSSC/ALC/踏板/预热/R79/ULC/FSD/Service Mode；自动隐藏 P4 专属项 |
@@ -237,7 +238,8 @@ New pages appear only when the firmware supports them:
 | Custom v3.29.3 + strobe (fix5) | Dedicated headlight / rear fog strobe pages |
 | Custom v3.35.3-strobe-app | All v3.35.3 features + front/rear strobes + one-tap app trigger (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe-app) |
 | Custom v3.35.3-strobe1-zh | Previous Chinese-only build (superseded) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
-| Custom v3.35.3-eapnr1-zh | Above + EAP/TLSSC no-reboot replay (from P4can-No-Reboot) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
+| Custom v3.35.3-eapnr2 | Strobes + TLSSC no-reboot replay, boot-only (fixes frequent head-unit reboots; EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-eapnr2) |
+| Custom v3.35.3-eapnr1-zh | Previous replay build (re-armed at runtime; superseded by eapnr2) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
 | Official v3.35.6 | Lighting-page strobes, Developer Test, language, Service force injection, Summon Version |
 | Official v3.35.8 | Language (EN / Simplified / Traditional), lighting strobes and dynamic brake lights, R79 park/summon pause, built-in 0x331 cached replay (TLSSC no-reboot); Service Mode shows replay counters |
 | Official T2CAN v3.30.x | Two CAN buses, Model S/X profile, NAG/ISA/DMS/TLSSC/ALC/pedal/preheat/R79/ULC/FSD/Service Mode; P4-only pages hidden automatically |
