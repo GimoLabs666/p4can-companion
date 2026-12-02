@@ -25,8 +25,47 @@ final class LiveActivityController: @unchecked Sendable {
     private var endGeneration = 0
 
     /// 以系统状态为准：用户在锁屏划掉或系统结束后，句柄还在但已不再显示。
+    ///
+    /// 以前只认 `.active`。真机上活动经常处于 `.stale`（App 在后台被挂起超过 5 分钟）
+    /// 或 `.pending`（iOS 26+ 刚请求、尚未上屏）：这时 `update` 被直接跳过，
+    /// 重建逻辑又认为没有可复用的活动，先把它结束再新建，结果锁屏一直停在创建时的空内容。
     var isActive: Bool {
-        takeCurrent()?.activityState == .active
+        guard let activity = takeCurrent() else { return false }
+        return Self.isShowing(activity)
+    }
+
+    private static func isShowing(_ activity: Activity<CanActivityAttributes>) -> Bool {
+        // iOS 26 起新增 `.pending`（已请求、尚未显示）；只排除已结束 / 已划掉。
+        switch activity.activityState {
+        case .ended, .dismissed: return false
+        default: return true
+        }
+    }
+
+    /// 维护页显示：当前活动状态、累计推送次数与上次推送时间。
+    var diagnostics: (state: String, pushes: Int, lastPush: Date?) {
+        lock.lock()
+        defer { lock.unlock() }
+        let state: String
+        switch current?.activityState {
+        case .active?: state = "active"
+        case .stale?: state = "stale"
+        case .ended?: state = "ended"
+        case .dismissed?: state = "dismissed"
+        case nil: state = "none"
+        default: state = "other"
+        }
+        return (state, pushCount, lastPushAt)
+    }
+
+    private var pushCount = 0
+    private var lastPushAt: Date?
+
+    private func markPushed() {
+        lock.lock()
+        pushCount += 1
+        lastPushAt = Date()
+        lock.unlock()
     }
 
     var isSupported: Bool {
@@ -48,8 +87,9 @@ final class LiveActivityController: @unchecked Sendable {
 
     func update(state: CanActivityAttributes.ContentState) {
         Task {
-            guard let activity = self.takeCurrent(), activity.activityState == .active else { return }
+            guard let activity = self.takeCurrent(), Self.isShowing(activity) else { return }
             await activity.update(Self.content(state))
+            self.markPushed()
         }
     }
 
@@ -63,8 +103,13 @@ final class LiveActivityController: @unchecked Sendable {
     // MARK: - 内部
 
     private static func content(_ state: CanActivityAttributes.ContentState) -> ActivityContent<CanActivityAttributes.ContentState> {
+        #if DEBUG
+        if let data = try? JSONEncoder().encode(state) {
+            FileHandle.standardError.write(Data("[LiveActivity] push \(data.count)B \(String(decoding: data, as: UTF8.self))\n".utf8))
+        }
+        #endif
         // 5 分钟没有新数据就提示陈旧（数据每 0.25–1 s 刷新一次）。
-        ActivityContent(state: state, staleDate: Date().addingTimeInterval(5 * 60), relevanceScore: 100)
+        return ActivityContent(state: state, staleDate: Date().addingTimeInterval(5 * 60), relevanceScore: 100)
     }
 
     /// - Returns: 开始启动时的关闭代数；已有启动在进行时为 nil。
@@ -111,7 +156,7 @@ final class LiveActivityController: @unchecked Sendable {
         let existing = Activity<CanActivityAttributes>.activities
         // 优先沿用本进程的句柄，其次接管上一个进程留下的同一设备活动。
         let reusable = ([takeCurrent()].compactMap { $0 } + existing).first { activity in
-            activity.activityState == .active && activity.attributes.deviceName == deviceName
+            Self.isShowing(activity) && activity.attributes.deviceName == deviceName
         }
         #if DEBUG
         FileHandle.standardError.write(Data(
@@ -124,6 +169,7 @@ final class LiveActivityController: @unchecked Sendable {
         if let reusable {
             store(reusable)
             await reusable.update(Self.content(state))
+            markPushed()
             return true
         }
         do {
@@ -133,6 +179,7 @@ final class LiveActivityController: @unchecked Sendable {
                 pushType: nil
             )
             store(activity)
+            markPushed()
             return true
         } catch {
             store(nil)
@@ -160,6 +207,7 @@ final class LiveActivityController: @unchecked Sendable {
 
     var isActive: Bool { false }
     var isSupported: Bool { false }
+    var diagnostics: (state: String, pushes: Int, lastPush: Date?) { ("none", 0, nil) }
 
     @discardableResult
     func start(deviceName: String, state: CanActivityAttributes.ContentState) async -> Bool { false }

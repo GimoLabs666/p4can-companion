@@ -95,10 +95,18 @@ struct LockScreenView: View {
                 GearBadge(gear: state.gear, size: 38, text: text)
             }
 
-            MetricRow(state: state, text: text, compact: false)
+            if state.buses.isEmpty {
+                // 还没收到设备数据：说明原因，而不是一排横线。
+                Label(text.waiting, systemImage: "antenna.radiowaves.left.and.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                MetricRow(state: state, text: text, compact: false)
 
-            HStack(spacing: 6) {
-                ForEach(state.buses) { BusPill(bus: $0, text: text) }
+                HStack(spacing: 6) {
+                    ForEach(state.buses) { BusPill(bus: $0, text: text) }
+                }
             }
 
             FeatureRow(state: state, text: text)
@@ -124,6 +132,7 @@ struct Copy {
     }
 
     var stale: String { t("数据已过期，打开 App 刷新", "資料已過期，打開 App 重新整理", "Out of date. Open the app to refresh.") }
+    var waiting: String { t("等待设备数据，确认手机已连上 P4 热点", "等待裝置資料，確認手機已連上 P4 熱點", "Waiting for the device. Check the phone is on the P4 Wi-Fi.") }
     var battery: String { t("电量", "電量", "Battery") }
     var range: String { t("续航", "續航", "Range") }
     var torque: String { t("扭矩", "扭矩", "Torque") }

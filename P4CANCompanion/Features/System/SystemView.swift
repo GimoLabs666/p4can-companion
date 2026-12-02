@@ -676,10 +676,14 @@ private struct AppSection: View {
                 set: { environment.setLiveActivity($0) }
             )) {
                 IconRow(title: L10n.t("锁屏 / 灵动岛实时状态", "Live Activity"),
-                        subtitle: L10n.t("锁屏与灵动岛显示总线状态",
-                                         "Show CAN bus status on the Lock Screen and Dynamic Island"),
+                        subtitle: L10n.t("锁屏与灵动岛显示总线状态；开着时 App 会在后台继续刷新",
+                                         "Show CAN bus status on the Lock Screen and Dynamic Island; keeps refreshing in the background while on"),
                         systemImage: "platter.filled.top.and.arrow.up.iphone",
                         tint: P4Palette.pink)
+            }
+
+            if environment.liveActivityEnabled {
+                LiveActivityDiagnosticsRow()
             }
 
             LabeledContent {
@@ -934,5 +938,39 @@ private struct AboutSection: View {
             Text(L10n.t("功能列表依据固件 v3.29.3 内嵌 API 路由与状态字段还原；个别参数含义以固件实际行为为准。",
                         "Feature list is derived from the API routes and status fields embedded in firmware v3.29.3."))
         }
+    }
+}
+
+// MARK: - 实时活动诊断
+
+/// 每秒刷新一次：系统里的活动状态、累计推送次数、上次推送距今多久、后台保活是否在跑。
+private struct LiveActivityDiagnosticsRow: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let d = environment.liveActivityDiagnostics
+            LabeledContent {
+                Text(summary(d, now: context.date))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(d.state == "active" || d.state == "stale" || d.state == "other" ? Color.secondary : Color.p4Err)
+            } label: {
+                Text(L10n.t("实时活动状态", "Live Activity state"))
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    private func summary(_ d: (state: String, pushes: Int, lastPush: Date?, keepAlive: Bool), now: Date) -> String {
+        let state: String
+        switch d.state {
+        case "active": state = L10n.t("显示中", "Showing")
+        case "stale": state = L10n.t("已过期", "Stale")
+        case "ended", "dismissed": state = L10n.t("已结束", "Ended")
+        case "none": state = L10n.t("未创建", "Not started")
+        default: state = L10n.t("等待上屏", "Pending")
+        }
+        let ago = d.lastPush.map { L10n.t("\(max(0, Int(now.timeIntervalSince($0))))s 前", "\(max(0, Int(now.timeIntervalSince($0))))s ago") } ?? "—"
+        return "\(state) · \(L10n.t("推送", "pushes")) \(d.pushes) · \(ago)"
     }
 }

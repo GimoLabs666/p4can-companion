@@ -37,13 +37,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         environment.start()
     }
 
-    /// 回前台：立即刷新一次并恢复轮询。
-    ///
-    /// 以前 `start()` 只在 `willConnectTo` 调一次，`stop()` 全仓没有调用点，
-    /// 于是退到后台仍在按 500 ms 打设备（直到系统挂起），回前台也不会立即更新。
+    /// 回前台：立即刷新一次并恢复轮询，停止后台保活。
     func sceneDidBecomeActive(_ scene: UIScene) {
-        endBackgroundGrace()
-        environment.start()
+        endBackgroundTask()
+        environment.enterForeground()
         UpdatePrompt.checkIfDue(from: window)
     }
 
@@ -53,32 +50,27 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if !environment.liveActivityEnabled { environment.stop() }
     }
 
-    /// 进入后台：开着实时活动时再轮询约 30 秒（系统给后台任务的时长），短暂切出 App 时锁屏与灵动岛仍在更新，之后停止。
+    /// 进入后台：开着实时活动时用静音音频保活继续轮询，锁屏与灵动岛持续更新；
+    /// 没开实时活动就停止轮询。
+    ///
+    /// 以前只靠 `beginBackgroundTask` 撑约 30 秒，之后 App 被挂起，锁屏一直停在旧数据，
+    /// 5 分钟后整张卡变成「数据已过期」。
     func sceneDidEnterBackground(_ scene: UIScene) {
-        guard environment.liveActivityEnabled else {
-            environment.stop()
-            return
+        endBackgroundTask()
+        // 保活音频启动前的这几百毫秒用后台任务兜住。
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "LiveActivityStart") { [weak self] in
+            self?.endBackgroundTask()
         }
-        endBackgroundGrace()
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "LiveActivityGrace") { [weak self] in
-            self?.environment.stop()
-            self?.endBackgroundGrace()
-        }
-        graceTimer = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.backgroundGrace))
-            guard !Task.isCancelled else { return }
-            self?.environment.stop()
-            self?.endBackgroundGrace()
+        environment.enterBackground()
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            self?.endBackgroundTask()
         }
     }
 
-    private static let backgroundGrace: TimeInterval = 28
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
-    private var graceTimer: Task<Void, Never>?
 
-    private func endBackgroundGrace() {
-        graceTimer?.cancel()
-        graceTimer = nil
+    private func endBackgroundTask() {
         guard backgroundTask != .invalid else { return }
         UIApplication.shared.endBackgroundTask(backgroundTask)
         backgroundTask = .invalid

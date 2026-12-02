@@ -551,7 +551,9 @@ final class AppEnvironment {
         if let das { setIfChanged(\.dasStats, das) }
         if let nagCfg { setIfChanged(\.nagConfig, nagCfg) }
 
-        rebuildDerived()
+        // 实时活动等 phase / 缓存标记更新后再推：否则首拍时还是「连接中 + 缓存」，
+        // 会被当成离线把总线标红，或用缓存数据创建活动。
+        rebuildDerived(pushLiveActivity: false)
 
         let s3xyVisible = isS3XYEnabled
         if s3xyVisible != lastS3XYVisible {
@@ -574,6 +576,7 @@ final class AppEnvironment {
                 }
             }
             persistCacheIfDue()
+            refreshLiveActivity()
             #if DEBUG
             // 本地联调：SIMCTL_CHILD_P4CAN_LIVEACTIVITY=1 首次联网自动开启实时活动
             if gotSnapshot,
@@ -805,7 +808,28 @@ final class AppEnvironment {
         liveActivityEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: Self.liveActivityDefaultsKey)
         if enabled {
+            guard liveActivity.isSupported else {
+                liveActivityEnabled = false
+                UserDefaults.standard.set(false, forKey: Self.liveActivityDefaultsKey)
+                toast = P4Toast(
+                    message: L10n.t("系统未允许实时活动：请在 设置 → P4管家 中开启「实时活动」",
+                                    "Live Activities are off. Enable them in Settings → P4管家."),
+                    style: .failure
+                )
+                Haptics.impact()
+                return
+            }
+            // 还没拿到实时数据（离线、刚启动或只有缓存）：不要用空状态创建活动，
+            // 否则锁屏卡片一出现就是满屏横线。等第一帧快照到了由 refreshLiveActivity 拉起。
+            guard isOnline, !isShowingCachedData, !canBuses.isEmpty, !fastGroups.isEmpty else {
+                lastLiveActivityAttempt = nil
+                updateBackgroundKeepAlive()
+                toast = P4Toast(message: L10n.t("连上设备后显示锁屏 / 灵动岛实时状态", "Live Activity will appear once the device is connected"), style: .info)
+                Haptics.impact()
+                return
+            }
             lastLiveActivityAttempt = Date()
+            updateBackgroundKeepAlive()
             // 创建结果要回读：系统关闭实时活动时开关不能显示「已开启」。
             Task {
                 let ok = await liveActivity.start(deviceName: host, state: activityState())
@@ -823,9 +847,46 @@ final class AppEnvironment {
             }
         } else {
             liveActivity.end()
+            updateBackgroundKeepAlive()
             toast = P4Toast(message: L10n.t("已关闭实时状态", "Live Activity disabled"), style: .info)
         }
         Haptics.impact()
+    }
+
+    /// App 是否在后台（由 SceneDelegate 维护）。
+    @ObservationIgnored private(set) var isInBackground = false
+
+    /// 进入后台：开着实时活动就保活继续轮询；没开就停轮询。
+    func enterBackground() {
+        isInBackground = true
+        if liveActivityEnabled {
+            start()
+            updateBackgroundKeepAlive()
+        } else {
+            stop()
+        }
+    }
+
+    func enterForeground() {
+        isInBackground = false
+        updateBackgroundKeepAlive()
+        start()
+    }
+
+    /// 只在「实时活动开着 + 在后台」时播放静音保活；离线超过 1 分钟活动结束后也停掉。
+    private func updateBackgroundKeepAlive() {
+        let offlineTooLong = liveActivityOfflineSince.map { Date().timeIntervalSince($0) > 60 } ?? false
+        if isInBackground, liveActivityEnabled, !offlineTooLong {
+            BackgroundKeepAlive.shared.start()
+        } else {
+            BackgroundKeepAlive.shared.stop()
+        }
+    }
+
+    /// 维护页显示的实时活动诊断：系统状态、推送次数、上次推送时间、后台保活。
+    var liveActivityDiagnostics: (state: String, pushes: Int, lastPush: Date?, keepAlive: Bool) {
+        let d = liveActivity.diagnostics
+        return (d.state, d.pushes, d.lastPush, BackgroundKeepAlive.shared.isRunning)
     }
 
     private func activityState() -> CanActivityAttributes.ContentState {
@@ -920,13 +981,19 @@ final class AppEnvironment {
                 }
             }
             if let since = liveActivityOfflineSince,
-               Date().timeIntervalSince(since) > 60,
-               liveActivity.isActive {
-                liveActivity.end()
+               Date().timeIntervalSince(since) > 60 {
+                if liveActivity.isActive { liveActivity.end() }
+                // 设备离线超过 1 分钟：后台不再空转，回到前台或重新连上再说。
+                if BackgroundKeepAlive.shared.isRunning { updateBackgroundKeepAlive() }
             }
             return
         }
-        liveActivityOfflineSince = nil
+        if liveActivityOfflineSince != nil {
+            liveActivityOfflineSince = nil
+            updateBackgroundKeepAlive()
+        }
+        // 只推送实时快照：缓存数据或快照还没到时，状态里挡位 / 扭矩 / AP 都是空的。
+        guard !isShowingCachedData, !fastGroups.isEmpty else { return }
         let state = activityState()
         guard !state.buses.isEmpty else { return }
         if liveActivity.isActive {
