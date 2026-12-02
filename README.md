@@ -5,7 +5,7 @@
 P4-CAN Universal / T2CAN Universal 的原生 iOS / iPadOS / macOS 控制台<br>
 Native iOS / iPadOS / macOS companion for P4-CAN Universal and T2CAN Universal
 
-[![version](https://img.shields.io/badge/version-3.69%20(90)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
+[![version](https://img.shields.io/badge/version-3.71%20(92)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
 
 **[下载 / Download](https://github.com/Kaiser-DMr/p4can-companion/releases/latest)** · [简体中文](#简体中文) · [English](#english)
 
@@ -74,7 +74,7 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 - 按挡位切换视角（P 斜前方、D / N 侧面、R 斜后方）；未连接时大图，连接后缩小到标题右侧
 - 车图首次显示需要联网，之后保存在本机，启动即显示；无网络时显示内置车型图
 - **锁屏 / 灵动岛：** 「车辆外观」车图、挡位徽章、电量 / 续航 / AP / 扭矩、三路总线在线与每秒收帧数、NAG / 爆闪 / TLSSC；断开连接时显示总线离线，1 分钟后结束
-- 实时活动只在 App 运行时更新：切到后台后继续更新约 30 秒，之后停在最后一次数据（iOS 不允许 App 在后台长期轮询局域网设备）
+- 开着实时活动时，App 切到后台或锁屏后会用静音音频保活，继续轮询设备并更新锁屏与灵动岛（不出声、不打断音乐）；设备离线超过 1 分钟、关闭实时活动或回到前台时自动停止。保活会多一些耗电
 
 #### 按固件显示的页面
 
@@ -218,7 +218,7 @@ Four tabs: **Status / Features / Bluetooth / Settings**.
 - The view follows the gear (P front three-quarter, D / N side, R rear three-quarter); large while disconnected, compact beside the title once connected
 - Images need a network connection the first time, are then stored on the device and appear on launch; without a network the built-in model image is shown
 - **Lock Screen / Dynamic Island:** the Vehicle Appearance image, gear badge, battery / range / AP / torque, online state and frames per second for each bus, NAG / strobe / TLSSC; buses show offline after a disconnect and the activity ends after one minute
-- The Live Activity updates only while the app is running: it keeps updating for about 30 seconds after the app goes to the background, then keeps the last data (iOS does not allow long-running background polling of a LAN device)
+- While the Live Activity is on, the app stays alive in the background with silent audio and keeps polling the device, so the Lock Screen and Dynamic Island stay current (no sound, mixes with other audio). It stops after the device has been offline for 1 minute, when the Live Activity is turned off, or when the app returns to the foreground. This uses some extra battery
 
 #### Firmware-gated pages
 
