@@ -47,7 +47,7 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 - **系统要求：** 最低 iOS / iPadOS 17.0（Mac 需 macOS 14 及以上）。不支持 iOS 15 / 16：用巨魔（TrollStore）等方式强行安装后会启动即闪退
 - 锁屏 / 灵动岛实时活动要求主 App 与 Widget 用同一 Team 签名（AltStore / Sideloadly / zsign 均可）
 - **更新提示：** App 回到前台时检查本仓库 Release（每 6 小时最多一次），有新版本时弹窗，可选择前往更新、下次再说或不再提示该版本
-- **固件单独仓库：** [P4CAN-固件-封禁重启修复](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) · 3.35.3 中英文 + 前后爆闪 + 封禁/TLSSC 恢复免重启（eapnr2），REV1/REV3 八个包、源码与原理文档
+- **固件单独仓库：** [P4CAN-固件-封禁重启修复](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) · 3.35.3 中英文 + 前后爆闪 + 封禁/TLSSC 恢复免重启（eapnr3），REV1/REV3 八个包、源码与原理文档
 
 ### 硬件兼容
 
@@ -93,9 +93,10 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 |---|---|
 | 官方 v3.29.3 | 基础功能；无爆闪接口时自动隐藏爆闪入口 |
 | 自编 v3.29.3 + 爆闪（fix5） | 独立的前/后爆闪页 |
-| 自编 v3.35.3-strobe-app | 3.35.3 全部功能 + 前后爆闪 + App 一键触发（中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr2) |
+| 自编 v3.35.3-strobe-app | 3.35.3 全部功能 + 前后爆闪 + App 一键触发（中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-strobe-app) |
 | 自编 v3.35.3-strobe1-zh | 上一版的纯中文包（已被上面的新包覆盖） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
-| 自编 v3.35.3-eapnr2 | 爆闪 + TLSSC 免重启（仅上电补发，修复封禁后车机频繁重启；中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr2) |
+| 自编 v3.35.3-eapnr3 | 爆闪 + TLSSC 免重启（每次车辆唤醒补发、车端接管即停，修复封禁后车机重启；中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr3) |
+| 自编 v3.35.3-eapnr2 | 已撤下：补发帧长度错误、P4 重启也补发，请改用 eapnr3 |
 | 自编 v3.35.3-eapnr1-zh | 上一版免重启（运行中开恢复会重复补帧，已被 eapnr2 取代） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
 | 官方 v3.35.6 | 灯光页内远光/后雾爆闪、Developer Test、语言、Service 强制注入、召唤版本 |
 | 官方 v3.35.8 | 语言（EN / 简中 / 繁中）、灯光爆闪与动态刹车灯、R79 驻车/召唤暂停、内置 0x331 缓存补发（TLSSC 免重启）；Service Mode 可看补发计数 |
@@ -190,7 +191,7 @@ Built with SwiftUI + UIKit — not a web wrapper. Every value comes from the dev
 - **Requirements:** iOS / iPadOS 17.0 or later (macOS 14 or later on Mac). iOS 15 and 16 are not supported; installing anyway (for example with TrollStore) crashes on launch
 - The Lock Screen / Dynamic Island Live Activity needs the app and the widget signed with the same Team (AltStore, Sideloadly and zsign all work)
 - **Update check:** when the app returns to the foreground it checks this repository's Releases (at most once every 6 hours) and offers Update, Later, or Don't Remind Me for that version
-- **Firmware repository:** [P4CAN Firmware — Ban / TLSSC Restore Reboot Fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) · 3.35.3 EN/ZH, front/rear strobes plus the ban/restore no-reboot fix (eapnr2), eight packages, sources and design notes
+- **Firmware repository:** [P4CAN Firmware — Ban / TLSSC Restore Reboot Fix](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix) · 3.35.3 EN/ZH, front/rear strobes plus the ban/restore no-reboot fix (eapnr3), eight packages, sources and design notes
 
 ### Hardware support
 
@@ -236,9 +237,10 @@ New pages appear only when the firmware supports them:
 |---|---|
 | Official v3.29.3 | Core features; strobe entries hidden when endpoints are absent |
 | Custom v3.29.3 + strobe (fix5) | Dedicated headlight / rear fog strobe pages |
-| Custom v3.35.3-strobe-app | All v3.35.3 features + front/rear strobes + one-tap app trigger (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr2) |
+| Custom v3.35.3-strobe-app | All v3.35.3 features + front/rear strobes + one-tap app trigger (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-strobe-app) |
 | Custom v3.35.3-strobe1-zh | Previous Chinese-only build (superseded) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
-| Custom v3.35.3-eapnr2 | Strobes + TLSSC no-reboot replay, boot-only (fixes frequent head-unit reboots; EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr2) |
+| Custom v3.35.3-eapnr3 | Strobes + TLSSC no-reboot replay on every vehicle wake-up, yields to stock 0x331 (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr3) |
+| Custom v3.35.3-eapnr2 | Withdrawn: wrong replay frame length and replays on P4 reboot; use eapnr3 |
 | Custom v3.35.3-eapnr1-zh | Previous replay build (re-armed at runtime; superseded by eapnr2) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
 | Official v3.35.6 | Lighting-page strobes, Developer Test, language, Service force injection, Summon Version |
 | Official v3.35.8 | Language (EN / Simplified / Traditional), lighting strobes and dynamic brake lights, R79 park/summon pause, built-in 0x331 cached replay (TLSSC no-reboot); Service Mode shows replay counters |

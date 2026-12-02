@@ -589,6 +589,28 @@ struct ServiceModeView: View {
             (L10n.t("补发 / 成功 / 失败 / 让位", "Burst / ok / fail / busy"),
              "\(eapNr["burst"]?.intValue ?? 0) / \(eapNr["replayOk"]?.intValue ?? 0) / \(eapNr["replayFail"]?.intValue ?? 0) / \(eapNr["replayBusy"]?.intValue ?? 0)"),
         ]
+        if let arm = eapNr["armReason"]?.stringValue {
+            // eapnr3：按车辆唤醒开窗，不需要重启设备。
+            let armText: String
+            switch arm {
+            case "wake": armText = L10n.t("车辆唤醒", "Vehicle wake")
+            case "poweron": armText = L10n.t("断电上电", "Power-on")
+            default: armText = L10n.t("未触发（车辆一直在线）", "Not armed (vehicle stayed awake)")
+            }
+            rows.insert((L10n.t("本轮补发触发", "Armed by"), armText), at: 1)
+            let end: String
+            switch eapNr["endReason"]?.stringValue ?? "" {
+            case "stock": end = L10n.t("车端已接管", "Stock 0x331 took over")
+            case "timeout": end = L10n.t("60 秒到期", "60 s elapsed")
+            case "max-frames": end = L10n.t("达到 600 帧", "600 frames")
+            case "bus-quiet": end = L10n.t("总线又安静", "Bus went quiet")
+            case "disabled": end = L10n.t("已关闭", "Disabled")
+            default: end = eapNr["windowActive"]?.boolValue == true ? L10n.t("进行中", "Active") : "—"
+            }
+            rows.append((L10n.t("补发窗口", "Replay window"), end))
+            rows.append((L10n.t("唤醒次数", "Wake-ups"), "\(eapNr["wakeCount"]?.intValue ?? 0)"))
+            return rows
+        }
         if eapNr["bootEligible"] != nil {
             let armed = eapNr["bootEligible"]?.boolValue == true
             rows.insert((L10n.t("本次上电可补发", "Eligible this boot"),
@@ -682,8 +704,11 @@ struct ServiceModeView: View {
                 } header: {
                     Text(L10n.t("TLSSC 免重启", "TLSSC no-reboot"))
                 } footer: {
-                    Text(L10n.t("只在设备上电后的 60 秒内补发；运行中才打开恢复不会补发，需要重启一次设备。车自己开始发 0x331 后自动让位。",
-                                "Replay runs only in the first 60 s after the device boots. Turning restore on while running does not replay — reboot the device once. It yields once the car sends its own 0x331."))
+                    Text(eapNr["armReason"] != nil
+                         ? L10n.t("车辆从休眠或断电醒来时自动补发，车端开始发 0x331 后立即停止；设备重启、OTA 和运行中切换不会补发。",
+                                  "Replays automatically when the vehicle wakes from sleep or power-off and stops as soon as the car sends its own 0x331. Device reboots, OTA and runtime toggles never replay.")
+                         : L10n.t("只在设备上电后的 60 秒内补发；运行中才打开恢复不会补发，需要重启一次设备。车自己开始发 0x331 后自动让位。",
+                                  "Replay runs only in the first 60 s after the device boots. Turning restore on while running does not replay — reboot the device once. It yields once the car sends its own 0x331."))
                 }
 
                 Section(L10n.t("EAP 补发状态", "EAP replay")) {
