@@ -571,6 +571,10 @@ struct ServiceModeView: View {
         object["canEnter"]?.boolValue ?? object["available"]?.boolValue ?? false
     }
     private var chinaRestore: Bool { object["chinaRestore"]?.boolValue ?? false }
+    /// eapnr4 起返回：Model Y L 的 0x331 路由未经实车确认，固件拒绝打开恢复，开关置灰。旧固件没有此字段时视为支持。
+    private var restoreProfileOk: Bool { object["restoreProfileOk"]?.boolValue ?? true }
+    /// eapnr4 起返回逐帧改写的细分计数。
+    private var hasRestoreDetail: Bool { object["restoreAlready"] != nil }
     private var restoreForce: Bool { object["restoreForce"]?.boolValue ?? false }
     private var restoreInterval: Int { Int(object["restoreIntervalMs"]?.intValue ?? 150) }
     /// 3.35.7 起固件移除了 /api/service-mode/force，只有 3.35.6 会返回这两个字段。
@@ -648,7 +652,15 @@ struct ServiceModeView: View {
                 if !isT2 {
                     Toggle(L10n.t("恢复红绿灯 / 停车标志辅助（TLSSC）", "Restore Traffic Light & Stop Sign Control"),
                            isOn: Binding(get: { chinaRestore }, set: { value in Task { await setRestore(value) } }))
-                        .disabled(busy)
+                        // Model Y L 只允许关闭（旧版本可能已打开），不允许打开。
+                        .disabled(busy || (!restoreProfileOk && !chinaRestore))
+                    if !restoreProfileOk {
+                        Label(L10n.t("Model Y L 的 0x331 路由未经实车确认，固件不改写也不补发。",
+                                     "0x331 routing on Model Y L is unverified; the firmware neither rewrites nor replays it."),
+                              systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(Color.p4Warn)
+                    }
                 }
 
                 if hasForce, !isT2 {
@@ -716,6 +728,17 @@ struct ServiceModeView: View {
                 }
             }
 
+            if hasRestoreDetail {
+                Section {
+                    FWStatusRows(rows: restoreRows)
+                } header: {
+                    Text(L10n.t("逐帧改写", "Per-frame rewrite"))
+                } footer: {
+                    Text(L10n.t("车端每发一帧 0x331，固件改成恢复值再发一帧。车端已经是恢复值时不重复发送。排查车机重启时，看「最近一次发出」是否紧挨着重启时间。",
+                                "For each stock 0x331 the firmware sends one rewritten copy, and skips it when the car already sends the restore value. When chasing head-unit reboots, check whether the last send is right before the reboot."))
+                }
+            }
+
             Section(L10n.t("状态", "Status")) {
                 FWStatusRows(rows: statusRows)
             }
@@ -736,6 +759,31 @@ struct ServiceModeView: View {
             Text(L10n.t("车辆需在驻车状态，进入后还要在车机屏幕上确认。", "Park the car first, then confirm on the car's screen."))
         }
         .task { await poll() }
+    }
+
+    private var restoreRows: [(String, String)] {
+        let lastText: String
+        if object["restoreLastTxValid"]?.boolValue == true, let age = object["restoreLastTxAgeMs"]?.intValue {
+            let seconds = age / 1000
+            let ago = seconds < 1 ? L10n.t("刚刚", "just now")
+                : seconds < 120 ? L10n.t("\(seconds) 秒前", "\(seconds) s ago")
+                : L10n.t("\(seconds / 60) 分钟前", "\(seconds / 60) min ago")
+            let stock = object["restoreLastStock0"]?.stringValue ?? ""
+            lastText = stock.isEmpty ? ago : "\(ago) · " + L10n.t("原值 ", "stock ") + stock
+        } else {
+            lastText = L10n.t("未发送过", "Never")
+        }
+        return [
+            (L10n.t("当前", "State"),
+             object["restoreActive"]?.boolValue == true ? L10n.t("生效中", "Active")
+                : (restoreProfileOk ? L10n.t("未开启", "Off") : L10n.t("车型不支持", "Unsupported model"))),
+            (L10n.t("发出 / 失败", "Sent / failed"),
+             "\(object["restoreTxOk"]?.intValue ?? 0) / \(object["restoreTxFail"]?.intValue ?? 0)"),
+            (L10n.t("车端已是恢复值", "Already restored"), "\(object["restoreAlready"]?.intValue ?? 0)"),
+            (L10n.t("让位 / 未放行", "Busy / gated"),
+             "\(object["restoreBusy"]?.intValue ?? 0) / \(object["restoreGated"]?.intValue ?? 0)"),
+            (L10n.t("最近一次发出", "Last sent"), lastText),
+        ]
     }
 
     private var replayRows: [(String, String)] {
@@ -766,8 +814,11 @@ struct ServiceModeView: View {
             rows.append((L10n.t("强制注入", "Force injection"), restoreForce ? L10n.t("开", "On") : L10n.t("关", "Off")))
             rows.append((L10n.t("注入间隔", "Interval"), "\(restoreInterval) ms"))
         }
-        rows.append((L10n.t("恢复发送 / 失败", "Restore TX / fail"),
-                     "\(object["restoreTxOk"]?.intValue ?? 0) / \(object["restoreTxFail"]?.intValue ?? 0)"))
+        // eapnr4 起计数放在「逐帧改写」分区，这里不再重复。
+        if !hasRestoreDetail {
+            rows.append((L10n.t("恢复发送 / 失败", "Restore TX / fail"),
+                         "\(object["restoreTxOk"]?.intValue ?? 0) / \(object["restoreTxFail"]?.intValue ?? 0)"))
+        }
         return rows
     }
 

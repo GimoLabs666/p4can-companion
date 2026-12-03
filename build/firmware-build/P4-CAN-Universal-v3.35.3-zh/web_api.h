@@ -4600,14 +4600,22 @@ static void httpDasTelemetryStats() {
 
 
 static void httpServiceSettingsStats(){
-  portENTER_CRITICAL(&serviceSettingsMux);const bool enabled=chinaRestoreEnabled;const uint32_t ok=chinaRestoreTxOk,fail=chinaRestoreTxFail;portEXIT_CRITICAL(&serviceSettingsMux);
+  portENTER_CRITICAL(&serviceSettingsMux);const bool enabled=chinaRestoreEnabled;const uint32_t ok=chinaRestoreTxOk,fail=chinaRestoreTxFail;
+  const uint32_t already=chinaRestoreAlready,busy=chinaRestoreBusy,gated=chinaRestoreGated,lastTx=chinaRestoreLastTxMs;const uint8_t lastStock0=chinaRestoreLastStock0;
+  portEXIT_CRITICAL(&serviceSettingsMux);
+  const uint32_t now=(uint32_t)millis();
   String json;JsonWriterArduino jw(json);jw.boolean("ok",true);jw.boolean("chinaRestore",enabled);jw.u32("restoreTxOk",ok);jw.u32("restoreTxFail",fail);
+  // eapnr4：逐帧改写细分计数。restoreProfileOk=false（Model Y L）时恢复与补发都不会动作。
+  jw.boolean("restoreProfileOk",chinaRestoreProfileSupported());jw.boolean("restoreActive",chinaRestoreActive());
+  jw.u32("restoreAlready",already);jw.u32("restoreBusy",busy);jw.u32("restoreGated",gated);
+  jw.u32("restoreLastTxAgeMs",lastTx?(uint32_t)(now-lastTx):0u);jw.boolean("restoreLastTxValid",lastTx!=0u);
+  { char b0[5];snprintf(b0,sizeof(b0),"0x%02X",(unsigned)lastStock0);jw.string("restoreLastStock0",lastTx?b0:""); }
   jw.raw("eapNr", eapNrStatsJson());
   jw.boolean("canEnter",!canTxAdministrativeHold&&!canUsbPassive()&&p4CanAllRunning());jw.finish();server.send(200,"application/json",json);
 }
 static void httpServiceSettingsEnter(){if(serviceSettingsEnter()!=ESP_OK){server.send(409,"application/json","{\"error\":\"tx-unavailable\"}");return;}httpServiceSettingsStats();}
 static void httpServiceSettingsEapNr(){bool enabled;if(!httpBoolArg("enabled",enabled)){server.send(400,"application/json","{\"error\":\"invalid-enabled\"}");return;}const char*note=nullptr;if(!eapNrSetEnabled(enabled,note)){server.send(503,"application/json",String("{\"error\":\"")+note+"\"}");return;}httpServiceSettingsStats();}
-static void httpServiceSettingsRestore(){bool enabled;if(!httpBoolArg("enabled",enabled)){server.send(400,"application/json","{\"error\":\"invalid-enabled\"}");return;}if(!serviceSettingsSetRestore(enabled)){server.send(503,"application/json","{\"error\":\"save-failed-or-busy\"}");return;}httpServiceSettingsStats();}
+static void httpServiceSettingsRestore(){bool enabled;if(!httpBoolArg("enabled",enabled)){server.send(400,"application/json","{\"error\":\"invalid-enabled\"}");return;}const char*note=nullptr;if(!serviceSettingsSetRestore(enabled,note)){const bool profile=strcmp(note,"profile-unsupported")==0;server.send(profile?409:503,"application/json",String("{\"error\":\"")+note+"\"}");return;}httpServiceSettingsStats();}
 
 #include "automatic_shift/gear_shift_web.h"
 #include "lighting/lighting_web.h"

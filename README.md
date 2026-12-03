@@ -5,7 +5,7 @@
 P4-CAN Universal / T2CAN Universal 的原生 iOS / iPadOS / macOS 控制台<br>
 Native iOS / iPadOS / macOS companion for P4-CAN Universal and T2CAN Universal
 
-[![version](https://img.shields.io/badge/version-3.73%20(94)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
+[![version](https://img.shields.io/badge/version-3.74%20(95)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
 
 **[下载 / Download](https://github.com/Kaiser-DMr/p4can-companion/releases/latest)** · [简体中文](#简体中文) · [English](#english)
 
@@ -95,7 +95,7 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 | 自编 v3.29.3 + 爆闪（fix5） | 独立的前/后爆闪页 |
 | 自编 v3.35.3-strobe-app | 3.35.3 全部功能 + 前后爆闪 + App 一键触发（中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-strobe-app) |
 | 自编 v3.35.3-strobe1-zh | 上一版的纯中文包（已被上面的新包覆盖） — [下载](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
-| 自编 v3.35.3-eapnr3-batt2 | eapnr3 全部功能 + 电池电量 / 健康度（中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-batt2) |
+| 自编 v3.35.3-eapnr4-batt2 | 封禁重启修复 eapnr4 + 电池电量 / 健康度（中/英，REV1/REV3）；Model Y L 不改写 0x331 — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-eapnr4) |
 | 自编 T2CAN v3.30.3-batt2 | 上游 T2CAN 3.30.3 + 电池电量 / 健康度（中/英） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-batt2) |
 | 自编 v3.35.3-eapnr3 | 爆闪 + TLSSC 免重启（每次车辆唤醒补发、车端接管即停，修复封禁后车机重启；中/英，REV1/REV3） — [下载](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr3) |
 | 自编 v3.35.3-eapnr2 | 已撤下：补发帧长度错误、P4 重启也补发，请改用 eapnr3 |
@@ -241,7 +241,7 @@ New pages appear only when the firmware supports them:
 | Custom v3.29.3 + strobe (fix5) | Dedicated headlight / rear fog strobe pages |
 | Custom v3.35.3-strobe-app | All v3.35.3 features + front/rear strobes + one-tap app trigger (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-strobe-app) |
 | Custom v3.35.3-strobe1-zh | Previous Chinese-only build (superseded) — [download](https://github.com/Kaiser-DMr/p4can-companion/releases/tag/fw-3.35.3-strobe1) |
-| Custom v3.35.3-eapnr3-batt2 | All of eapnr3 + battery SOC / health (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-batt2) |
+| Custom v3.35.3-eapnr4-batt2 | Ban-reboot fix eapnr4 + battery SOC / health (EN/ZH, REV1/REV3); no 0x331 rewrite on Model Y L — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-eapnr4) |
 | Custom T2CAN v3.30.3-batt2 | Upstream T2CAN 3.30.3 + battery SOC / health (EN/ZH) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-batt2) |
 | Custom v3.35.3-eapnr3 | Strobes + TLSSC no-reboot replay on every vehicle wake-up, yields to stock 0x331 (EN/ZH, REV1/REV3) — [download](https://github.com/Kaiser-DMr/p4can-firmware-ban-reboot-fix/releases/tag/fw-3.35.3-eapnr3) |
 | Custom v3.35.3-eapnr2 | Withdrawn: wrong replay frame length and replays on P4 reboot; use eapnr3 |

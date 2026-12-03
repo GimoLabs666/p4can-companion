@@ -2,6 +2,7 @@
 // EAP / TLSSC 免重启补发（eapnr3）
 //
 // 目标固件：P4-CAN Universal v3.35.3（中 / 英文同源）
+// eapnr4：Model Y L 不补发；逐帧改写车端已是目标值时不重复发；诊断计数细分（见 service_settings.h）
 //
 // 原有逻辑（service_settings.h: chinaRestoreEcho）：
 //   车发 0x331 → 改 byte0 低 6 位为 0x1B → 补发一帧。
@@ -88,12 +89,8 @@ static volatile uint32_t eapNrReplaySkip = 0;
 static volatile uint32_t eapNrLastReplayMs = 0;
 static volatile int16_t eapNrLastErr = 0;
 
-static bool eapNrPrereq() {
-  portENTER_CRITICAL(&serviceSettingsMux);
-  const bool on = chinaRestoreEnabled;
-  portEXIT_CRITICAL(&serviceSettingsMux);
-  return on;
-}
+// 恢复开关已开且车型受支持（Model Y L 未经实车确认，不补发）。
+static bool eapNrPrereq() { return chinaRestoreActive(); }
 
 static void eapNrEnd(uint8_t reason) {
   if (!eapNrWindowActive) return;

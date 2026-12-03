@@ -252,6 +252,14 @@ SMARTSHIFT = {
     "engine": {"sends": 0, "confirmations": 0, "failures": 0},
     "templates": {"v12": {"ready": True}, "v13V14": {"ready": False}},
 }
+# eapnr4 逐帧改写细分计数（P4CAN_MOCK_YL=1 模拟 Model Y L：恢复不可用）
+_MOCK_YL = os.environ.get("P4CAN_MOCK_YL") == "1"
+SERVICE.update({
+    "restoreProfileOk": not _MOCK_YL,
+    "restoreActive": (not _MOCK_YL) and SERVICE.get("chinaRestore", False),
+    "restoreAlready": 0, "restoreBusy": 3, "restoreGated": 1,
+    "restoreLastTxAgeMs": 420, "restoreLastTxValid": True, "restoreLastStock0": "0x09",
+})
 DEVTEST = {"enabled": False, "values": 0, "stock0": 0, "stock1": 1,
            "stock2": 0, "stock3": 1, "stock4": 0, "stock5": 1}
 LANGUAGE = {"language": "zh-CN"}
