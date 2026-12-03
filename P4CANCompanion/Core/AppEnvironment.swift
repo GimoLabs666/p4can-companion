@@ -673,7 +673,10 @@ final class AppEnvironment {
                 UserDefaults.standard.set(generation, forKey: key)
             }
         }
-        if appendSample { appendTrendSample() }
+        if appendSample {
+            appendTrendSample()
+            recordBatteryHealthIfDue()
+        }
         if pushLiveActivity { refreshLiveActivity() }
     }
 
@@ -709,6 +712,25 @@ final class AppEnvironment {
 
     /// 追加扭矩采样：按 180 s 时间窗（与「近 3 分钟」文案一致），最多 1 s 一点。
     /// 原来按 120 点裁剪，500 ms 档实际只有 1 分钟；250 ms 档点数又会翻倍。
+    /// 健康度历史（当前设备）：详情页的趋势图用。
+    private(set) var batteryHealthHistory: [BatteryHealthPoint] = []
+    @ObservationIgnored private var batteryHistoryHost: String?
+    @ObservationIgnored private var lastBatteryHistoryCheck: Date?
+
+    /// 健康度有效时每分钟最多写一次本机历史（每天一个点）。缓存数据不写。
+    private func recordBatteryHealthIfDue() {
+        if batteryHistoryHost != host {
+            batteryHistoryHost = host
+            batteryHealthHistory = BatteryHealthHistory.load(host: host)
+        }
+        guard !isShowingCachedData, let health = batteryHealthPct else { return }
+        let now = Date()
+        if let last = lastBatteryHistoryCheck, now.timeIntervalSince(last) < 60 { return }
+        lastBatteryHistoryCheck = now
+        let updated = BatteryHealthHistory.record(host: host, healthPct: health, fullPackKwh: batteryFullPackKwh, now: now)
+        if updated != batteryHealthHistory { batteryHealthHistory = updated }
+    }
+
     private func appendTrendSample() {
         guard let torque = fastGroups["nag"]?["torque"]?.doubleValue else { return }
         let now = Date()
@@ -1052,6 +1074,17 @@ final class AppEnvironment {
     /// 电池健康度（%）：固件 battery 分组（慢快照）提供，没有基准或数据异常时为 nil。
     var batteryHealthPct: Double? {
         group("battery")["healthPct"]?.doubleValue
+    }
+
+    /// 当前满充容量 / 出厂容量（kWh），健康度 = 两者之比；没有数据时为 nil。
+    /// 已发布的 batt1 固件慢快照里没有这两项，回退到 `/api/battery/stats` 的缓存值。
+    var batteryFullPackKwh: Double? {
+        group("battery")["fullPackKwh"]?.doubleValue
+            ?? endpointValue(P4Route.batteryStats)?["fullPackKwh"]?.doubleValue
+    }
+    var batteryOriginalKwh: Double? {
+        group("battery")["beginningOfLifeKwh"]?.doubleValue
+            ?? endpointValue(P4Route.batteryStats)?["beginningOfLifeKwh"]?.doubleValue
     }
 
     /// 固件 battery 分组是否存在：存在就能点进电池详情页（即使电量暂时为空）。

@@ -1,11 +1,12 @@
+import Charts
 import SwiftUI
 
-/// 电池详情：电量与健康度（状态页「电池」卡片点进来）。
+/// 电池健康度（状态页「电池」卡片点进来）。只讲健康度：
+/// 1. 容量对比：当前满充容量与出厂容量两根条，健康度就是两者之比；
+/// 2. 健康度趋势：App 每天在本机记一个点，用得越久越有参考价值。
 ///
-/// 数据来自固件 `GET /api/battery/stats`（P4 与 T2CAN 同一接口）：
-/// - 数值无效时固件返回 null，这里显示「—」，不会把未知显示成 0；
-/// - 每块数据带状态码（OK / STALE / SNA / OUT_OF_RANGE / INCONSISTENT / BAD_DLC / NO_BASELINE），
-///   异常时直接告诉用户原因。
+/// 数据来自固件 `GET /api/battery/stats`（P4 与 T2CAN 同一接口）。数值无效时固件返回 null，
+/// 这里显示「—」；健康度算不出来时直接说明原因（等待出厂容量 / 数据过期 / 字段矛盾等）。
 struct BatteryDetailView: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -13,130 +14,224 @@ struct BatteryDetailView: View {
         environment.endpointValue(P4Route.batteryStats)?.objectValue ?? [:]
     }
     private func number(_ key: String) -> Double? { stats[key]?.doubleValue }
-    private func status(_ key: String) -> String { stats[key]?.stringValue ?? "NO_DATA" }
 
-    private var soc: Double? { number("batterySoc") ?? environment.batterySoc }
     private var health: Double? { number("healthPct") ?? environment.batteryHealthPct }
-    private var loaded: Bool { !stats.isEmpty }
+    private var rawHealth: Double? { number("healthRawPct") ?? health }
+    private var fullPack: Double? { number("fullPackKwh") ?? environment.batteryFullPackKwh }
+    private var original: Double? { number("beginningOfLifeKwh") ?? environment.batteryOriginalKwh }
+    private var healthStatus: String {
+        stats["healthStatus"]?.stringValue ?? environment.group("battery")["healthStatus"]?.stringValue ?? "NO_DATA"
+    }
+    private var history: [BatteryHealthPoint] { environment.batteryHealthHistory }
 
     var body: some View {
-        List {
-            Section {
-                HStack(spacing: Theme.spacing(2)) {
-                    gauge(value: soc, title: L10n.t("电量", "Charge"), tone: socTone)
-                    gauge(value: health, title: L10n.t("健康度", "Health"), tone: healthTone)
-                }
-                .padding(.vertical, Theme.spacing(1))
-                .listRowBackground(Color.clear)
+        ScrollView {
+            VStack(spacing: Theme.spacing(2)) {
+                summaryCard
+                capacityCard
+                trendCard
+                Text(L10n.t("健康度 = 当前满充容量 ÷ 出厂容量。新电池可能略高于 100%，显示时封顶 100%。读数随温度和最近一次满充校准浮动，看长期趋势更有意义。",
+                            "Health = full pack energy ÷ original capacity. A new pack can read slightly above 100 % and is shown capped at 100 %. Readings vary with temperature and the last full-charge calibration; the long-term trend matters more."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.spacing(0.5))
             }
-
-            Section {
-                row(L10n.t("当前电量", "State of charge"), percent(soc))
-                row(L10n.t("数据来源", "Source"), sourceText)
-                if let min = number("socMin"), let max = number("socMax") {
-                    row(L10n.t("电芯电量范围", "Brick SOC range"), String(format: "%.1f – %.1f %%", min, max))
-                }
-                statusRow(status("socStatus"), age: stats["socAgeMs"]?.intValue)
-            } header: {
-                Text(L10n.t("电量", "Charge"))
-            }
-
-            Section {
-                row(L10n.t("健康度", "State of health"), percent(health))
-                if let raw = number("healthRawPct"), let shown = health, raw > shown + 0.05 {
-                    row(L10n.t("原始比值", "Raw ratio"), String(format: "%.1f %%", raw))
-                }
-                row(L10n.t("当前满充容量", "Full pack energy"), kwh("fullPackKwh"))
-                row(L10n.t("出厂容量", "Beginning of life"), kwh("beginningOfLifeKwh"))
-                row(L10n.t("剩余能量", "Energy remaining"), kwh("nominalRemainingKwh"))
-                row(L10n.t("保留缓冲", "Reserve buffer"), kwh("bufferKwh"))
-                statusRow(status("healthStatus"), age: stats["energyAgeMs"]?.intValue)
-            } header: {
-                Text(L10n.t("健康度", "Health"))
-            } footer: {
-                Text(L10n.t("健康度 = 当前满充容量 ÷ 出厂容量。新电池可能略高于 100%，显示时封顶 100%。数值随温度和最近一次满充校准浮动，看长期趋势更有意义。",
-                            "Health = full pack energy ÷ beginning-of-life energy. A new pack can read slightly above 100 % and is shown capped at 100 %. It varies with temperature and the last full-charge calibration; the long-term trend matters more."))
-            }
-
-            Section {
-                row("0x292", frames("rx292", "bad292"))
-                row("0x352", frames("rx352", "bad352"))
-                if status("lastBadReason") != "NO_DATA" {
-                    row(L10n.t("最近异常", "Last bad frame"),
-                        "\(stats["lastBadId"]?.stringValue ?? "") \(statusName(status("lastBadReason")))")
-                }
-            } header: {
-                Text(L10n.t("诊断", "Diagnostics"))
-            } footer: {
-                Text(L10n.t("坏帧持续增长或出现「字段矛盾」，说明这台车的报文布局与解码表不一致，请导出 CAN 日志反馈。",
-                            "If bad frames keep growing or show \"Inconsistent\", this car's frame layout differs from the decoder; please export a CAN log."))
-            }
+            .padding(.horizontal, Theme.spacing(2))
+            .padding(.top, Theme.spacing(1))
+            .padding(.bottom, Theme.spacing(2))
+            .containerRelativeFrame(.horizontal) { length, _ in min(length, Theme.Layout.contentMaxWidth) }
         }
-        .listStyle(.insetGrouped)
-        .p4ListStyle()
-        .contentMargins(.bottom, 28, for: .scrollContent)
-        .scrollContentBackground(.hidden)
+        // 底部留出浮动标签栏的高度，最后一段说明不被遮住。
+        .contentMargins(.bottom, 96, for: .scrollContent)
         .background(Color.p4Background.ignoresSafeArea())
-        .navigationTitle(L10n.t("电池", "Battery"))
+        .navigationTitle(L10n.t("电池健康度", "Battery health"))
         .navigationBarTitleDisplayMode(.inline)
-        .overlay {
-            if !loaded && soc == nil {
-                ProgressView(L10n.t("正在读取电池数据…", "Reading battery data…"))
-            }
-        }
         .task { await poll() }
     }
 
-    // MARK: - 组件
+    // MARK: - 概要
 
-    private func gauge(value: Double?, title: String, tone: Color) -> some View {
-        VStack(spacing: Theme.spacing(1)) {
-            RingGauge(value: value.map { min(max($0 / 100, 0), 1) } ?? 0, tint: tone, lineWidth: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text(value.map { String(format: "%.0f", $0) } ?? "—")
-                        .font(.system(.title, design: .rounded).weight(.bold))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    if value != nil {
-                        Text("%").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+    private var summaryCard: some View {
+        Card(title: L10n.t("健康度", "Health"), systemImage: "heart.text.square", tint: P4Palette.green) {
+            HStack(alignment: .center, spacing: Theme.spacing(2.5)) {
+                RingGauge(value: (health ?? 0) / 100, tint: health == nil ? .secondary : healthTone, lineWidth: 11) {
+                    HStack(alignment: .firstTextBaseline, spacing: 1) {
+                        Text(health.map { String(format: "%.0f", $0) } ?? "—")
+                            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        if health != nil {
+                            Text("%").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        }
                     }
                 }
-            }
-            .frame(width: 112, height: 112)
-            Text(title).font(.subheadline.weight(.semibold))
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title) \(value.map { String(format: "%.0f%%", $0) } ?? L10n.t("未知", "unknown"))")
-    }
+                .frame(width: 124, height: 124)
 
-    private func row(_ title: String, _ value: String) -> some View {
-        LabeledContent(title, value: value)
-            .font(.subheadline)
-            .monospacedDigit()
-    }
-
-    private func statusRow(_ code: String, age: Int64?) -> some View {
-        LabeledContent {
-            HStack(spacing: 4) {
-                Circle().fill(code == "OK" ? Color.p4OK : (code == "STALE" || code == "NO_DATA" || code == "NO_BASELINE" ? Color.p4Warn : Color.p4Err))
-                    .frame(width: 7, height: 7)
-                Text(statusName(code))
-                if code == "OK" || code == "STALE", let age {
-                    Text("· \(ageText(age))").foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: Theme.spacing(1.5)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.t("评价", "Rating")).font(.caption).foregroundStyle(.secondary)
+                        Text(rating).font(.system(.title3, design: .rounded).weight(.semibold))
+                            .foregroundStyle(health == nil ? .secondary : healthTone)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.t("容量衰减", "Capacity lost")).font(.caption).foregroundStyle(.secondary)
+                        Text(lostText).font(.system(.headline, design: .rounded)).monospacedDigit()
+                    }
+                    if healthStatus != "OK" {
+                        Label(statusName(healthStatus), systemImage: "exclamationmark.circle")
+                            .font(.caption)
+                            .foregroundStyle(healthStatus == "NO_BASELINE" || healthStatus == "STALE" || healthStatus == "NO_DATA" ? Color.p4Warn : Color.p4Err)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        } label: {
-            Text(L10n.t("状态", "Status"))
         }
-        .font(.subheadline)
     }
 
-    // MARK: - 文案
+    // MARK: - 容量对比
 
-    private var socTone: Color {
-        guard let soc else { return .secondary }
-        return soc <= 15 ? .p4Err : (soc <= 30 ? .p4Warn : .p4OK)
+    private struct CapacityBar: Identifiable {
+        let id: String
+        let label: String
+        let kwh: Double
+        let color: Color
+    }
+
+    private var capacityBars: [CapacityBar] {
+        var bars: [CapacityBar] = []
+        if let original { bars.append(CapacityBar(id: "bol", label: L10n.t("出厂容量", "Original"), kwh: original, color: Color.secondary.opacity(0.45))) }
+        if let fullPack { bars.append(CapacityBar(id: "now", label: L10n.t("当前满充", "Full now"), kwh: fullPack, color: healthTone)) }
+        return bars
+    }
+
+    private var capacityCard: some View {
+        Card(title: L10n.t("容量对比", "Capacity"), systemImage: "chart.bar.xaxis", tint: P4Palette.teal) {
+            if capacityBars.isEmpty {
+                placeholder(L10n.t("等待固件上报电池容量…", "Waiting for capacity from the device…"))
+            } else {
+                Chart(capacityBars) { bar in
+                    BarMark(
+                        x: .value("kWh", bar.kwh),
+                        y: .value(L10n.t("项目", "Item"), bar.label)
+                    )
+                    .foregroundStyle(bar.color)
+                    .cornerRadius(6)
+                    .annotation(position: .trailing, alignment: .leading) {
+                        Text(String(format: "%.1f kWh", bar.kwh))
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .chartXScale(domain: 0...((capacityBars.map(\.kwh).max() ?? 100) * 1.22))
+                .chartXAxis(.hidden)
+                .chartYAxis {
+                    AxisMarks { _ in
+                        AxisValueLabel().font(.caption)
+                    }
+                }
+                .frame(height: CGFloat(capacityBars.count) * 38 + 8)
+                .accessibilityLabel(L10n.t("出厂容量与当前满充容量对比", "Original vs current full capacity"))
+            }
+        }
+    }
+
+    // MARK: - 趋势
+
+    private var trendCard: some View {
+        Card(title: L10n.t("健康度趋势", "Health trend"), systemImage: "chart.xyaxis.line", tint: P4Palette.orange) {
+            if history.isEmpty {
+                placeholder(L10n.t("连上设备后每天自动记录一次，用一段时间后这里会出现健康度曲线。",
+                                   "Recorded once a day while connected; the curve appears after some use."))
+            } else {
+                let values = history.map(\.healthPct)
+                let low = max(0, (values.min() ?? 90) - 3)
+                let high = min(110, (values.max() ?? 100) + 2)
+                Chart(history) { point in
+                    if history.count > 1 {
+                        AreaMark(
+                            x: .value(L10n.t("日期", "Date"), point.day, unit: .day),
+                            yStart: .value("", low),
+                            yEnd: .value(L10n.t("健康度", "Health"), point.healthPct)
+                        )
+                        .foregroundStyle(.linearGradient(colors: [healthTone.opacity(0.24), healthTone.opacity(0.02)],
+                                                         startPoint: .top, endPoint: .bottom))
+                        LineMark(
+                            x: .value(L10n.t("日期", "Date"), point.day, unit: .day),
+                            y: .value(L10n.t("健康度", "Health"), point.healthPct)
+                        )
+                        .foregroundStyle(healthTone)
+                    }
+                    PointMark(
+                        x: .value(L10n.t("日期", "Date"), point.day, unit: .day),
+                        y: .value(L10n.t("健康度", "Health"), point.healthPct)
+                    )
+                    .foregroundStyle(healthTone)
+                    .symbolSize(history.count > 1 ? 18 : 60)
+                }
+                .chartYScale(domain: low...high)
+                .chartXScale(domain: xDomain)
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                        AxisGridLine().foregroundStyle(Color.secondary.opacity(0.15))
+                        AxisValueLabel {
+                            if let v = value.as(Double.self) { Text(String(format: "%.0f%%", v)).font(.caption2) }
+                        }
+                    }
+                }
+                .chartXAxis {
+                    // 刻度取实际记录的日期（最多 4 个），不会出现同一天重复标注。
+                    AxisMarks(values: xTicks) {
+                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day(), centered: false).font(.caption2)
+                    }
+                }
+                .frame(height: 160)
+                .accessibilityLabel(L10n.t("健康度随时间变化", "Battery health over time"))
+
+                HStack {
+                    Text(L10n.t("\(history.count) 天记录", "\(history.count) days recorded"))
+                    Spacer()
+                    if let first = history.first, let last = history.last, history.count > 1 {
+                        let delta = last.healthPct - first.healthPct
+                        Text(L10n.t("区间变化 ", "Change ") + String(format: "%+.1f%%", delta))
+                            .monospacedDigit()
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// 横轴至少跨 7 天：只有一两天记录时点落在中间，不会挤在边上。
+    private var xDomain: ClosedRange<Date> {
+        let cal = Calendar.current
+        guard let first = history.first?.day, let last = history.last?.day else {
+            let today = cal.startOfDay(for: Date())
+            return today...today.addingTimeInterval(86_400)
+        }
+        let span = last.timeIntervalSince(first)
+        if span >= 7 * 86_400 { return first...last }
+        let pad = (7 * 86_400 - span) / 2
+        return first.addingTimeInterval(-pad)...last.addingTimeInterval(pad)
+    }
+
+    /// 刻度：首尾必有，中间按记录均匀取，总数不超过 4。
+    private var xTicks: [Date] {
+        let days = history.map(\.day)
+        guard days.count > 4 else { return days }
+        let step = Double(days.count - 1) / 3
+        return (0...3).map { days[Int((Double($0) * step).rounded())] }
+    }
+
+    // MARK: - 辅助
+
+    private func placeholder(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
     }
 
     private var healthTone: Color {
@@ -144,48 +239,39 @@ struct BatteryDetailView: View {
         return health < 70 ? .p4Err : (health < 85 ? .p4Warn : .p4OK)
     }
 
-    private var sourceText: String {
-        switch stats["socSource"]?.stringValue {
-        case "ui": return L10n.t("车机显示值 (0x292)", "Car UI value (0x292)")
-        case "energy": return L10n.t("按剩余能量估算 (0x352)", "Estimated from energy (0x352)")
-        default: return "—"
+    private var rating: String {
+        guard let health else { return "—" }
+        switch health {
+        case 95...: return L10n.t("很好", "Excellent")
+        case 85..<95: return L10n.t("良好", "Good")
+        case 70..<85: return L10n.t("一般", "Fair")
+        default: return L10n.t("偏低", "Low")
         }
     }
 
-    private func percent(_ value: Double?) -> String {
-        value.map { String(format: "%.1f %%", $0) } ?? "—"
-    }
-
-    private func kwh(_ key: String) -> String {
-        number(key).map { String(format: "%.1f kWh", $0) } ?? "—"
-    }
-
-    private func frames(_ rx: String, _ bad: String) -> String {
-        let r = stats[rx]?.intValue ?? 0, b = stats[bad]?.intValue ?? 0
-        return b > 0 ? L10n.t("收 \(r) · 坏 \(b)", "rx \(r) · bad \(b)") : L10n.t("收 \(r)", "rx \(r)")
-    }
-
-    private func ageText(_ ms: Int64) -> String {
-        ms < 1000 ? L10n.t("刚刚", "just now") : L10n.t("\(ms / 1000) 秒前", "\(ms / 1000) s ago")
+    private var lostText: String {
+        guard let original, let fullPack else { return "—" }
+        let lost = max(0, original - fullPack)
+        let pct = max(0, 100 - (rawHealth ?? 100))
+        return String(format: "%.1f kWh · %.1f%%", lost, pct)
     }
 
     private func statusName(_ code: String) -> String {
         switch code {
-        case "OK": return L10n.t("正常", "OK")
-        case "STALE": return L10n.t("数据过期", "Stale")
-        case "SNA": return L10n.t("车辆未提供", "Not available")
-        case "OUT_OF_RANGE": return L10n.t("超出范围", "Out of range")
-        case "INCONSISTENT": return L10n.t("字段矛盾", "Inconsistent")
-        case "BAD_DLC": return L10n.t("帧长度异常", "Bad frame length")
-        case "NO_BASELINE": return L10n.t("等待出厂容量", "Waiting for baseline")
-        default: return L10n.t("未收到", "No data")
+        case "STALE": return L10n.t("数据过期，等待新数据", "Stale, waiting for new data")
+        case "SNA": return L10n.t("车辆未提供容量", "Capacity not available")
+        case "OUT_OF_RANGE": return L10n.t("读数超出范围", "Reading out of range")
+        case "INCONSISTENT": return L10n.t("读数矛盾，可能报文格式不同", "Inconsistent reading")
+        case "BAD_DLC": return L10n.t("报文长度异常", "Bad frame length")
+        case "NO_BASELINE": return L10n.t("等待车辆上报出厂容量", "Waiting for original capacity")
+        default: return L10n.t("还没收到电池数据", "No battery data yet")
         }
     }
 
     private func poll() async {
         _ = await environment.refreshEndpoint(P4Route.batteryStats)
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(5))
             _ = await environment.refreshEndpoint(P4Route.batteryStats)
         }
     }

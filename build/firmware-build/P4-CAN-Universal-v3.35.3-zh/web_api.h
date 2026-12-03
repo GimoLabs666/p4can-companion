@@ -4928,12 +4928,15 @@ static void batteryWriteFixedOrNull(JsonWriterArduino &jw, const char *key, bool
   else jw.raw(key, "null");
 }
 
-// Compact form for the home snapshot: two numbers and their status.
+// Compact form for the home snapshot: SOC, health, and the two capacities the
+// health ratio is made of (the app card shows full pack, the detail chart both).
 static void batteryWriteSummary(JsonWriterArduino &jw, const BatteryRuntimeSnapshot &b) {
   batteryWriteFixedOrNull(jw, "batterySoc", b.socValid, b.socX10);
   jw.string("socStatus", batteryStatusNamePure(b.socStatus));
   batteryWriteFixedOrNull(jw, "healthPct", b.healthValid, b.healthX10);
   jw.string("healthStatus", batteryStatusNamePure(b.healthStatus));
+  batteryWriteFixedOrNull(jw, "fullPackKwh", b.energyValid, b.fullPackKwhX10);
+  batteryWriteFixedOrNull(jw, "beginningOfLifeKwh", b.bolValid, b.bolKwhX10);
 }
 
 static String batteryStatsToJson() {
@@ -4951,10 +4954,8 @@ static String batteryStatsToJson() {
   batteryWriteFixedOrNull(jw, "socAve", b.socDetailValid, b.socAveX10);
   // Unclamped ratio: a nearly new pack may read a little above 100 %.
   batteryWriteFixedOrNull(jw, "healthRawPct", b.healthValid, b.healthRawX10);
-  batteryWriteFixedOrNull(jw, "fullPackKwh", b.energyValid, b.fullPackKwhX10);
   batteryWriteFixedOrNull(jw, "nominalRemainingKwh", b.energyValid, b.nominalRemainingKwhX10);
   batteryWriteFixedOrNull(jw, "bufferKwh", b.energyValid && b.bufferValid, b.bufferKwhX10);
-  batteryWriteFixedOrNull(jw, "beginningOfLifeKwh", b.bolValid, b.bolKwhX10);
   if (b.energyValid) jw.boolean("fullChargeComplete", b.fullChargeComplete);
   else jw.raw("fullChargeComplete", "null");
   jw.string("energyStatus", batteryStatusNamePure(b.energyStatus));

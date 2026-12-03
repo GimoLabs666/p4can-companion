@@ -444,6 +444,13 @@ private struct DashboardBatteryCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(L10n.t("查看电池健康度", "Shows battery health"))
+            // 满充容量只在 /api/battery/stats 里（batt1 固件）：30 秒拉一次就够，容量以天计变化。
+            .task {
+                while !Task.isCancelled {
+                    _ = await environment.refreshEndpoint(P4Route.batteryStats, maxAge: 30)
+                    try? await Task.sleep(for: .seconds(30))
+                }
+            }
         } else if batterySoc != nil {
             card(showsChevron: false)
         }
@@ -460,11 +467,13 @@ private struct DashboardBatteryCard: View {
                     .foregroundStyle(.tertiary)
             }
         } content: {
-            HStack(spacing: Theme.spacing(2.5)) {
-                RingGauge(value: fraction, tint: soc == nil ? .secondary : socTone(fraction), lineWidth: 10) {
+            // 圆环固定宽，右侧指标占满剩余宽度：两列网格，标签与数值统一左对齐，
+            // 不再只靠一列挤在圆环旁边留出大片空白。
+            HStack(alignment: .center, spacing: Theme.spacing(2)) {
+                RingGauge(value: fraction, tint: soc == nil ? .secondary : socTone(fraction), lineWidth: 9) {
                     HStack(alignment: .firstTextBaseline, spacing: 1) {
                         Text(soc.map { String(format: "%.0f", $0) } ?? "—")
-                            .font(.system(.title, design: .rounded).weight(.bold))
+                            .font(.system(.title2, design: .rounded).weight(.bold))
                             .monospacedDigit()
                             .contentTransition(.numericText())
                         if soc != nil {
@@ -472,43 +481,55 @@ private struct DashboardBatteryCard: View {
                         }
                     }
                 }
-                .frame(width: 104, height: 104)
+                .frame(width: 92, height: 92)
                 .accessibilityLabel(L10n.t("剩余电量", "Battery level"))
 
-                VStack(alignment: .leading, spacing: Theme.spacing(1.5)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text((soc ?? 100) <= 20 ? L10n.t("电量偏低", "Low") : L10n.t("剩余电量", "Remaining"))
-                            .font(.caption)
-                            .foregroundStyle((soc ?? 100) <= 20 ? Color.p4Err : .secondary)
-                        Text(soc.map { String(format: "%.0f%%", $0) } ?? L10n.t("等待数据", "Waiting"))
-                            .font(.system(.headline, design: .rounded))
-                            .monospacedDigit()
-                    }
-                    if environment.batteryReportSupported {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("健康度", "Health"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text(environment.batteryHealthPct.map { String(format: "%.0f%%", $0) } ?? "—")
-                                .font(.system(.headline, design: .rounded))
-                                .monospacedDigit()
+                Grid(alignment: .leading, horizontalSpacing: Theme.spacing(2), verticalSpacing: Theme.spacing(1.5)) {
+                    GridRow {
+                        metric((soc ?? 100) <= 20 ? L10n.t("电量偏低", "Low") : L10n.t("剩余电量", "Charge"),
+                               soc.map { String(format: "%.0f%%", $0) } ?? "—",
+                               warn: (soc ?? 100) <= 20)
+                        if environment.batteryReportSupported {
+                            metric(L10n.t("健康度", "Health"),
+                                   environment.batteryHealthPct.map { String(format: "%.0f%%", $0) } ?? "—")
+                        } else {
+                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                         }
                     }
-                    if let range = batteryRangeKm {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("预估续航", "Est. range"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text(String(format: "%.0f km", range))
-                                .font(.system(.headline, design: .rounded))
-                                .monospacedDigit()
+                    GridRow {
+                        metric(L10n.t("预估续航", "Est. range"),
+                               batteryRangeKm.map { String(format: "%.0f km", $0) } ?? "—")
+                        if environment.batteryReportSupported {
+                            metric(L10n.t("满充容量", "Full pack"),
+                                   fullPackKwh.map { String(format: "%.1f kWh", $0) } ?? "—")
+                        } else {
+                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                         }
                     }
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
+
+    private func metric(_ title: String, _ value: String, warn: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(warn ? Color.p4Err : .secondary)
+                .lineLimit(1)
+            Text(value)
+                .font(.system(.headline, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(value == "—" ? .secondary : .primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var fullPackKwh: Double? { environment.batteryFullPackKwh }
 
     private var batterySoc: Double? { environment.batterySoc }
 

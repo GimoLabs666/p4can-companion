@@ -140,7 +140,7 @@ def snapshot_slow():
         "r79": {"smartMode": 1},
         "lab3f8": {"alcMode": 2},
         # battery_runtime.h 慢快照摘要（固件 3.35.3-batt / T2 3.30.3-batt1）
-        "battery": {k: BATTERY[k] for k in ("batterySoc", "socStatus", "healthPct", "healthStatus")},
+        "battery": {k: BATTERY[k] for k in ("batterySoc", "socStatus", "healthPct", "healthStatus", "fullPackKwh", "beginningOfLifeKwh")},
     }
 
 
