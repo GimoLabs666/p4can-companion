@@ -1049,6 +1049,16 @@ final class AppEnvironment {
     }
 
     /// 剩余续航（km），没有上报时为 nil。
+    /// 电池健康度（%）：固件 battery 分组（慢快照）提供，没有基准或数据异常时为 nil。
+    var batteryHealthPct: Double? {
+        group("battery")["healthPct"]?.doubleValue
+    }
+
+    /// 固件 battery 分组是否存在：存在就能点进电池详情页（即使电量暂时为空）。
+    var batteryReportSupported: Bool {
+        !group("battery").isEmpty
+    }
+
     var batteryRangeKm: Double? {
         ["rangeKm", "batteryRangeKm", "ratedRangeKm", "idealRangeKm"].lazy.compactMap { self.stat($0)?.doubleValue }.first
     }

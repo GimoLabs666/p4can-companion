@@ -35,6 +35,7 @@ enum P4Route {
 
     // v3.35.2 新增功能
     static let preheatStats = "/api/preheat/stats"
+    static let batteryStats = "/api/battery/stats"
     static let preheatSet = "/api/preheat/set"
     static let fsdStats = "/api/fsd/stats"
     static let fsdUpdate = "/api/fsd/update"

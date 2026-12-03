@@ -71,6 +71,7 @@
 #include "tsl9_input_scheduler_pure.h"
 #include "driver_window_lab_pure.h"
 #include "preheat_pure.h"
+#include "battery_pure.h"
 #include "driver_monitor_capture_pure.h"
 #include "r79_fixed_policy_pure.h"
 #include "r79_dms_composition_pure.h"
@@ -79,7 +80,7 @@
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
 
-#define FW_VERSION "v3.35.3-strobe1-eapnr3"
+#define FW_VERSION "v3.35.3-strobe1-eapnr3-batt1"
 
 #include "continuous_ap_fsm_pure.h"
 #include "p4can_core_state.h"
@@ -95,6 +96,7 @@
 #include "automatic_shift/gear_shift_runtime.h"
 #include "continuous_ap_runtime.h"
 #include "preheat_runtime.h"
+#include "battery_runtime.h"
 #include "lighting/lighting_runtime.h"
 #include "web_api.h"
 #include "can_runtime.h"

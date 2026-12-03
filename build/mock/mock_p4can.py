@@ -139,7 +139,36 @@ def snapshot_slow():
         },
         "r79": {"smartMode": 1},
         "lab3f8": {"alcMode": 2},
+        # battery_runtime.h 慢快照摘要（固件 3.35.3-batt / T2 3.30.3-batt1）
+        "battery": {k: BATTERY[k] for k in ("batterySoc", "socStatus", "healthPct", "healthStatus")},
     }
+
+
+# GET /api/battery/stats：字段与固件 batteryStatsToJson 一致；P4CAN_MOCK_BATTERY=stale|nobaseline 模拟异常
+_BATTERY_MODE = os.environ.get("P4CAN_MOCK_BATTERY", "ok")
+BATTERY = {
+    "ok": True,
+    "batterySoc": 68.4, "socStatus": "OK",
+    "healthPct": 92.5, "healthStatus": "OK",
+    "socSource": "ui", "socAgeMs": 420,
+    "socMin": 67.9, "socMax": 68.8, "socAve": 68.3,
+    "healthRawPct": 92.5,
+    "fullPackKwh": 72.9, "nominalRemainingKwh": 51.3, "bufferKwh": 3.8,
+    "beginningOfLifeKwh": 78.8, "fullChargeComplete": False,
+    "energyStatus": "OK", "energyAgeMs": 610,
+    "rx292": 1843, "rx352": 1840, "bad292": 0, "bad352": 0,
+    "lastBadReason": "NO_DATA", "lastBadId": "",
+}
+if _BATTERY_MODE == "nobaseline":
+    BATTERY.update({"healthPct": None, "healthRawPct": None, "healthStatus": "NO_BASELINE",
+                    "beginningOfLifeKwh": None})
+elif _BATTERY_MODE == "stale":
+    BATTERY.update({"batterySoc": None, "socStatus": "STALE", "socSource": "none", "healthPct": None, "healthRawPct": None,
+                    "healthStatus": "STALE", "socAgeMs": 18200, "energyAgeMs": 18300,
+                    "socMin": None, "socMax": None, "socAve": None, "fullPackKwh": None,
+                    "nominalRemainingKwh": None, "bufferKwh": None, "fullChargeComplete": None,
+                    "energyStatus": "STALE", "bad352": 3, "lastBadReason": "INCONSISTENT",
+                    "lastBadId": "0x352"})
 
 
 PROFILE = {
@@ -372,8 +401,6 @@ S3XY = {
 }
 
 SYSTEM = {
-    # 固件当前不支持 SOC；这里仅用于演示 App 的"有字段就显示"能力
-    "batterySoc": 68,
     "rangeKm": 312,
     "fwVersion": f"v{FW_VARIANT} (mock)",
     "canHarness": "X179",
@@ -1214,6 +1241,8 @@ class Handler(BaseHTTPRequestHandler):
                                        if k not in ("banned", "bannedSupported",
                                                     "tlsscRestore", "tlsscRestoreSupported")})
 
+        if path == "/api/battery/stats":
+            return self.send_json(BATTERY)
         if path == "/api/preheat/stats":
             return self.send_json(PREHEAT)
         if path == "/api/fsd/stats":

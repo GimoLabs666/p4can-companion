@@ -4913,6 +4913,69 @@ static String preheatStatsToJson() {
   return j;
 }
 
+// ---------------------------------------------------------------------------
+// Battery SOC / SOH (read-only, battery_runtime.h).
+//
+// Values are null - never 0 - whenever they are not valid, so a client cannot
+// mistake "unknown" for "empty". Each block carries its own status string
+// (batteryStatusNamePure) and age, so STALE / SNA / INCONSISTENT reach the app
+// unchanged. Field names batterySoc / rangeKm style keys are what the app
+// already searches for; healthPct is new.
+// ---------------------------------------------------------------------------
+static void batteryWriteFixedOrNull(JsonWriterArduino &jw, const char *key, bool valid,
+                                    uint16_t x10) {
+  if (valid) jw.fixed(key, (int32_t)x10, 1);
+  else jw.raw(key, "null");
+}
+
+// Compact form for the home snapshot: two numbers and their status.
+static void batteryWriteSummary(JsonWriterArduino &jw, const BatteryRuntimeSnapshot &b) {
+  batteryWriteFixedOrNull(jw, "batterySoc", b.socValid, b.socX10);
+  jw.string("socStatus", batteryStatusNamePure(b.socStatus));
+  batteryWriteFixedOrNull(jw, "healthPct", b.healthValid, b.healthX10);
+  jw.string("healthStatus", batteryStatusNamePure(b.healthStatus));
+}
+
+static String batteryStatsToJson() {
+  BatteryRuntimeSnapshot b = {};
+  batteryRuntimeSnapshot((uint32_t)millis(), b);
+  String j;
+  j.reserve(720);
+  JsonWriterArduino jw(j);
+  jw.boolean("ok", true);
+  batteryWriteSummary(jw, b);
+  jw.string("socSource", batterySocSourceName(b.socSource));
+  jw.u32("socAgeMs", b.socAgeMs);
+  batteryWriteFixedOrNull(jw, "socMin", b.socDetailValid, b.socMinX10);
+  batteryWriteFixedOrNull(jw, "socMax", b.socDetailValid, b.socMaxX10);
+  batteryWriteFixedOrNull(jw, "socAve", b.socDetailValid, b.socAveX10);
+  // Unclamped ratio: a nearly new pack may read a little above 100 %.
+  batteryWriteFixedOrNull(jw, "healthRawPct", b.healthValid, b.healthRawX10);
+  batteryWriteFixedOrNull(jw, "fullPackKwh", b.energyValid, b.fullPackKwhX10);
+  batteryWriteFixedOrNull(jw, "nominalRemainingKwh", b.energyValid, b.nominalRemainingKwhX10);
+  batteryWriteFixedOrNull(jw, "bufferKwh", b.energyValid && b.bufferValid, b.bufferKwhX10);
+  batteryWriteFixedOrNull(jw, "beginningOfLifeKwh", b.bolValid, b.bolKwhX10);
+  if (b.energyValid) jw.boolean("fullChargeComplete", b.fullChargeComplete);
+  else jw.raw("fullChargeComplete", "null");
+  jw.string("energyStatus", batteryStatusNamePure(b.energyStatus));
+  jw.u32("energyAgeMs", b.energyAgeMs);
+  jw.u32("rx292", b.rx292);
+  jw.u32("rx352", b.rx352);
+  jw.u32("bad292", b.bad292);
+  jw.u32("bad352", b.bad352);
+  jw.string("lastBadReason", batteryStatusNamePure(b.lastBadReason));
+  char id[8];
+  snprintf(id, sizeof(id), "0x%03X", (unsigned)b.lastBadId);
+  jw.string("lastBadId", b.lastBadId ? id : "");
+  jw.finish();
+  return j;
+}
+
+static void httpBatteryStats() {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", batteryStatsToJson());
+}
+
 static void httpPreheatStats() {
   server.send(200, "application/json", preheatStatsToJson());
 }
@@ -5920,6 +5983,13 @@ static String homeSlowSnapshotToJson() {
   jw.endObject();
   jw.beginObject("lab3f8");
   jw.u32("alcMode", alcModeLocal);
+  jw.endObject();
+  // Battery summary rides the slow snapshot (every second poll): SOC and health
+  // change on a scale of minutes, and the app already merges slow groups.
+  BatteryRuntimeSnapshot battery = {};
+  batteryRuntimeSnapshot((uint32_t)millis(), battery);
+  jw.beginObject("battery");
+  batteryWriteSummary(jw, battery);
   jw.endObject();
   jw.finish();
   return j;
@@ -6950,6 +7020,7 @@ static void webTask(void *arg) {
     server.on("/api/features/lab", HTTP_POST, httpFeatureLab);
     server.on("/api/features/preheat", HTTP_POST, httpFeaturePreheat);
     server.on("/api/preheat/stats", HTTP_GET, httpPreheatStats);
+    server.on("/api/battery/stats", HTTP_GET, httpBatteryStats);
     server.on("/api/preheat/set", HTTP_POST, httpPreheatSet);
     server.on("/api/features/door-cancel", HTTP_POST, httpFeatureDoorCancel);
     server.on("/api/features/ap-drive-profile", HTTP_POST, httpFeatureApDriveProfile);

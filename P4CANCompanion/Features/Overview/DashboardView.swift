@@ -20,6 +20,7 @@ import Charts
 struct DashboardView: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var showsGuide = false
+    @State private var debugBattery = false
 
     var body: some View {
         NavigationStack {
@@ -59,6 +60,13 @@ struct DashboardView: View {
                     default: proxy.scrollTo("p4bottom", anchor: .bottom)
                     }
                 }
+                // 本地联调：SIMCTL_CHILD_P4CAN_DASHBOARD_PAGE=battery 直接进入电池详情
+                .task {
+                    guard ProcessInfo.processInfo.environment["P4CAN_DASHBOARD_PAGE"] == "battery" else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                    debugBattery = true
+                }
+                .navigationDestination(isPresented: $debugBattery) { BatteryDetailView() }
                 #endif
                 .p4RootPage(L10n.t("状态", "Status"))
                 .sheet(isPresented: $showsGuide) { ConnectionGuideView() }
@@ -422,50 +430,82 @@ private struct DashboardKPIGrid: View {
 
 // MARK: - 2.1 电池（固件提供才显示）
 
-/// 固件目前没有解码 SOC；一旦某个版本在任意端点里给出
-/// `batterySoc / soc / batteryLevel`（+ 可选 `rangeKm`），这里会自动出现，不会伪造数据。
+/// 固件在任意端点给出 `batterySoc / soc / batteryLevel`（+ 可选 `rangeKm`）时显示，不会伪造数据。
+/// 带电池分组的固件（P4 3.35.3-batt、T2CAN 3.30.3-batt）可点进去查看健康度与明细。
 private struct DashboardBatteryCard: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        if let soc = batterySoc {
-            let fraction = min(max(soc / 100, 0), 1)
-            Card(title: L10n.t("电池", "Battery"), systemImage: "battery.75percent", tint: P4Palette.green) {
-                HStack(spacing: Theme.spacing(2.5)) {
-                    RingGauge(value: fraction, tint: socTone(fraction), lineWidth: 10) {
-                        HStack(alignment: .firstTextBaseline, spacing: 1) {
-                            Text(String(format: "%.0f", soc))
-                                .font(.system(.title, design: .rounded).weight(.bold))
-                                .monospacedDigit()
-                                .contentTransition(.numericText())
+        if environment.batteryReportSupported {
+            NavigationLink {
+                BatteryDetailView()
+            } label: {
+                card(showsChevron: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(L10n.t("查看电池健康度", "Shows battery health"))
+        } else if batterySoc != nil {
+            card(showsChevron: false)
+        }
+    }
+
+    @ViewBuilder
+    private func card(showsChevron: Bool) -> some View {
+        let soc = batterySoc
+        let fraction = min(max((soc ?? 0) / 100, 0), 1)
+        Card(title: L10n.t("电池", "Battery"), systemImage: "battery.75percent", tint: P4Palette.green) {
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        } content: {
+            HStack(spacing: Theme.spacing(2.5)) {
+                RingGauge(value: fraction, tint: soc == nil ? .secondary : socTone(fraction), lineWidth: 10) {
+                    HStack(alignment: .firstTextBaseline, spacing: 1) {
+                        Text(soc.map { String(format: "%.0f", $0) } ?? "—")
+                            .font(.system(.title, design: .rounded).weight(.bold))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        if soc != nil {
                             Text("%").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                         }
                     }
-                    .frame(width: 104, height: 104)
-                    .accessibilityLabel(L10n.t("剩余电量", "Battery level"))
+                }
+                .frame(width: 104, height: 104)
+                .accessibilityLabel(L10n.t("剩余电量", "Battery level"))
 
-                    VStack(alignment: .leading, spacing: Theme.spacing(1.5)) {
+                VStack(alignment: .leading, spacing: Theme.spacing(1.5)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text((soc ?? 100) <= 20 ? L10n.t("电量偏低", "Low") : L10n.t("剩余电量", "Remaining"))
+                            .font(.caption)
+                            .foregroundStyle((soc ?? 100) <= 20 ? Color.p4Err : .secondary)
+                        Text(soc.map { String(format: "%.0f%%", $0) } ?? L10n.t("等待数据", "Waiting"))
+                            .font(.system(.headline, design: .rounded))
+                            .monospacedDigit()
+                    }
+                    if environment.batteryReportSupported {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(soc <= 20 ? L10n.t("电量偏低", "Low") : L10n.t("剩余电量", "Remaining"))
+                            Text(L10n.t("健康度", "Health"))
                                 .font(.caption)
-                                .foregroundStyle(soc <= 20 ? Color.p4Err : .secondary)
-                            Text(String(format: "%.0f%%", soc))
+                                .foregroundStyle(.secondary)
+                            Text(environment.batteryHealthPct.map { String(format: "%.0f%%", $0) } ?? "—")
                                 .font(.system(.headline, design: .rounded))
                                 .monospacedDigit()
                         }
-                        if let range = batteryRangeKm {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.t("预估续航", "Est. range"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                Text(String(format: "%.0f km", range))
-                                    .font(.system(.headline, design: .rounded))
-                                    .monospacedDigit()
-                            }
+                    }
+                    if let range = batteryRangeKm {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("预估续航", "Est. range"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(String(format: "%.0f km", range))
+                                .font(.system(.headline, design: .rounded))
+                                .monospacedDigit()
                         }
                     }
-                    Spacer(minLength: 0)
                 }
+                Spacer(minLength: 0)
             }
         }
     }
