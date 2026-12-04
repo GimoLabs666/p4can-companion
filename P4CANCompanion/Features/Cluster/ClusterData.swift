@@ -26,6 +26,11 @@ struct ClusterReading: Equatable {
     var torqueNm = Value<Double>.missing
     var apActive = Value<Bool>.missing
     var noaActive = Value<Bool>.missing
+    /// 车外温度、电池包平均 / 最低 / 最高温度（°C，来自 `/api/preheat/stats`）。
+    var outsideC = Value<Double>.missing
+    var packAvgC = Value<Double>.missing
+    var packMinC = Value<Double>.missing
+    var packMaxC = Value<Double>.missing
 
     /// 整体连接状态，用于顶部状态条。
     var link: Link = .offline
@@ -57,6 +62,7 @@ protocol ClusterDataSource: AnyObject {
 /// - 挡位：首页快照 `r79.gearName`（P / R / N / D）
 /// - 电量 / 续航：`AppEnvironment.batterySoc / batteryRangeKm`（batt 固件的 `slow.battery`）
 /// - 扭矩 / AP：首页快照 `nag.torque / nag.apActive`，NOA：`blink.noaActive`
+/// - 温度：`/api/preheat/stats` 的 `ptAmbientC`（车外）与 `packTempAvgC / MinC / MaxC`（电池包），10 秒拉一次
 ///
 /// 连接设备时**不混入模拟值**：仪表台可能在开车时看，假的读数比没有读数更危险。
 /// `fallback` 只留给调试（传入后，设备缺失的项会用它补上并标成「模拟」）。
@@ -77,6 +83,8 @@ final class LiveClusterDataSource: ClusterDataSource {
         // 首页快照由全局轮询维护；车速在 nag/stats，这里按 4 Hz 单独拉取。
         if environment.isOnline {
             _ = await environment.refreshEndpoint(P4Route.nagStats, maxAge: 0.2)
+            // 温度变化慢，10 秒一次足够。
+            _ = await environment.refreshEndpoint(P4Route.preheatStats, maxAge: 10)
         }
         await fallback?.refresh()
     }
@@ -117,6 +125,16 @@ final class LiveClusterDataSource: ClusterDataSource {
         if let noa = environment.group("blink")["noaActive"]?.boolValue {
             r.noaActive = .init(value: noa, origin: deviceOrigin)
         }
+        if let pre = environment.endpointValue(P4Route.preheatStats)?.objectValue {
+            if pre["ptAmbientSeen"]?.boolValue == true, let c = pre["ptAmbientC"]?.doubleValue {
+                r.outsideC = .init(value: c, origin: deviceOrigin)
+            }
+            if pre["packSeen"]?.boolValue == true {
+                if let c = pre["packTempAvgC"]?.doubleValue { r.packAvgC = .init(value: c, origin: deviceOrigin) }
+                if let c = pre["packTempMinC"]?.doubleValue { r.packMinC = .init(value: c, origin: deviceOrigin) }
+                if let c = pre["packTempMaxC"]?.doubleValue { r.packMaxC = .init(value: c, origin: deviceOrigin) }
+            }
+        }
 
         // 设备没给的项，用回退源补上（会标成「模拟」）。
         if let sim = fallback?.reading() {
@@ -135,9 +153,56 @@ enum ClusterSourceMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+// MARK: - 码表样式
+
+/// 用户可切换的码表样式。新增样式：在这里加一个 case，在 ClusterSkins.swift 里实现对应视图。
+enum ClusterSkin: String, CaseIterable, Identifiable {
+    case tunnel    // 时空隧道（默认）
+    case burst     // 光爆
+    case ring      // 环形
+    case minimal   // 极简
+    case track     // 赛道
+    case plaid     // Plaid 弹射（Drag Strip + Going to Plaid）
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .tunnel: return L10n.t("时空隧道", "Time Tunnel")
+        case .burst: return L10n.t("光爆", "Light Burst")
+        case .ring: return L10n.t("环形", "Ring")
+        case .minimal: return L10n.t("极简", "Minimal")
+        case .track: return L10n.t("赛道", "Track")
+        case .plaid: return L10n.t("Plaid 弹射", "Plaid Launch")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .tunnel: return L10n.t("三角激光网格 · 弹射冲刺", "Triangular laser grid · launch rush")
+        case .burst: return L10n.t("暖色放射光束随速度拉长", "Warm light rays stretch with speed")
+        case .ring: return L10n.t("发光环形表盘 · 温度与车辆", "Glowing ring · temps and vehicle")
+        case .minimal: return L10n.t("超大车速 · 能量条", "Huge speed · energy bar")
+        case .track: return L10n.t("红色扫掠表盘 · 赛道风", "Red sweep gauge · track style")
+        case .plaid: return L10n.t("起步灯 · 曲速跃迁 · 直线加速成绩", "Launch tree · warp jump · drag times")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .tunnel: return "triangle"
+        case .burst: return "sun.max"
+        case .ring: return "circle.circle"
+        case .minimal: return "textformat.size.larger"
+        case .track: return "gauge.open.with.lines.needle.67percent.and.arrowtriangle"
+        case .plaid: return "sparkles"
+        }
+    }
+}
+
 // MARK: - 模拟数据
 
-/// 可替换的模拟数据：60 秒一圈的工况（P 挡静止 → 弹射起步 0–100 约 4 秒 → 巡航 → 减速 → 停车）。
+/// 可替换的模拟数据：60 秒一圈的工况（P 挡静止 → 弹射起步 0–100 约 2.6 秒（峰值约 1.2 g，Plaid 级）→ 巡航 → 减速 → 停车）。
 /// 始终标注为模拟。
 @MainActor
 final class SimulatedClusterDataSource: ClusterDataSource {
@@ -170,6 +235,10 @@ final class SimulatedClusterDataSource: ClusterDataSource {
         r.torqueNm = .init(value: 0.3 + 0.4 * sin(now.timeIntervalSince(start) / 3), origin: .simulated)
         r.apActive = .init(value: kph > 40, origin: .simulated)
         r.noaActive = .init(value: kph > 80, origin: .simulated)
+        r.outsideC = .init(value: 10.1, origin: .simulated)
+        r.packAvgC = .init(value: 24.6, origin: .simulated)
+        r.packMinC = .init(value: 23.8, origin: .simulated)
+        r.packMaxC = .init(value: 25.4, origin: .simulated)
         return r
     }
 
@@ -182,8 +251,8 @@ final class SimulatedClusterDataSource: ClusterDataSource {
         let p = phase(at: date)
         switch p {
         case ..<0.08: return 0                                          // 静止约 5 秒
-        case ..<0.15: return launchCurve((p - 0.08) / 0.07) * 100       // 弹射：0→100 约 4 秒
-        case ..<0.45: return 100 + 4 * sin((p - 0.15) * 30)             // 巡航
+        case ..<0.125: return launchCurve((p - 0.08) / 0.045) * 100    // 弹射：0→100 约 2.7 秒
+        case ..<0.45: return 100 + 4 * sin((p - 0.125) * 30)            // 巡航
         case ..<0.62: return 100 - smooth((p - 0.45) / 0.17) * 50       // 减速到 50
         case ..<0.80: return 50 + 3 * sin((p - 0.62) * 50)
         case ..<0.90: return 50 * (1 - smooth((p - 0.80) / 0.10))      // 停车
@@ -191,10 +260,10 @@ final class SimulatedClusterDataSource: ClusterDataSource {
         }
     }
 
-    /// 弹射：起步最猛、接近目标时收敛（1 - (1-t)^2.2）。
+    /// 弹射：起步最猛、接近目标时收敛（1 - (1-t)^1.35，峰值约为平均加速度的 1.35 倍）。
     private func launchCurve(_ x: Double) -> Double {
         let t = min(max(x, 0), 1)
-        return 1 - pow(1 - t, 2.2)
+        return 1 - pow(1 - t, 1.35)
     }
 
     private func smooth(_ x: Double) -> Double {
@@ -216,5 +285,9 @@ private extension ClusterReading {
         pick(&torqueNm, other.torqueNm)
         pick(&apActive, other.apActive)
         pick(&noaActive, other.noaActive)
+        pick(&outsideC, other.outsideC)
+        pick(&packAvgC, other.packAvgC)
+        pick(&packMinC, other.packMinC)
+        pick(&packMaxC, other.packMaxC)
     }
 }

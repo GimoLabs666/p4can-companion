@@ -17,6 +17,7 @@ struct ClusterView: View {
 
     @AppStorage("p4can.cluster.mode") private var modeRaw = ClusterSourceMode.automatic.rawValue
     @AppStorage("p4can.cluster.keepAwake") private var keepAwake = true
+    @AppStorage("p4can.cluster.skin") private var skinRaw = ClusterSkin.tunnel.rawValue
 
     @State private var reading = ClusterReading()
     @State private var live: LiveClusterDataSource?
@@ -25,6 +26,20 @@ struct ClusterView: View {
     @State private var launch = 0.0
     @State private var zeroToHundred: Double?
     @State private var now = Date()
+    @State private var stats = SpeedStats()
+    @State private var peakKph: Double?
+    @State private var avgKph: Double?
+    @State private var skinToast: String?
+    @State private var accelG = 0.0
+    @State private var peakG = 0.0
+    @State private var drag = DragRun()
+    @State private var dragPhase: DragRun.Phase = .idle
+    @State private var dragElapsed = 0.0
+    @State private var dragDistance = 0.0
+    @State private var dragCurrent: DragRun.Result?
+    @State private var dragLast: DragRun.Result?
+
+    private var skin: ClusterSkin { ClusterSkin(rawValue: skinRaw) ?? .tunnel }
 
     private var mode: ClusterSourceMode { ClusterSourceMode(rawValue: modeRaw) ?? .automatic }
 
@@ -38,30 +53,99 @@ struct ClusterView: View {
             let size = proxy.size
             let landscape = size.width > size.height
             ZStack {
-                TunnelBackground(speedKph: reading.speedKph.value, launch: launch)
-
-                VStack(spacing: 0) {
+                if skin == .tunnel {
+                    TunnelBackground(speedKph: reading.speedKph.value, launch: launch)
+                }
+                if skin == .tunnel {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 44)
+                        if landscape {
+                            landscapeLayout(size: size)
+                        } else {
+                            portraitLayout(size: size)
+                        }
+                    }
+                    .padding(.horizontal, landscape ? 20 : 16)
+                } else {
+                    // 其他样式自己铺满背景，内容边距在样式内部处理。
+                    skinView(size: size)
+                }
+                // 状态条在最上层：所有样式共用同一套连接状态与菜单。
+                VStack {
                     ClusterStatusBar(reading: reading, usingDemo: usingDemo, now: now,
                                      onClose: close, menu: { menu })
-                    if landscape {
-                        landscapeLayout(size: size)
-                    } else {
-                        portraitLayout(size: size)
-                    }
+                        .padding(.horizontal, landscape ? 20 : 16)
+                    Spacer()
                 }
-                .padding(.horizontal, landscape ? 20 : 16)
+                if let skinToast {
+                    Text(skinToast)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .environment(\.colorScheme, .dark)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
             }
+            .contentShape(Rectangle())
+            // 左右滑动切换样式。
+            .gesture(DragGesture(minimumDistance: 40).onEnded { v in
+                guard abs(v.translation.width) > abs(v.translation.height) * 1.5,
+                      abs(v.translation.width) > 80 else { return }
+                cycleSkin(v.translation.width < 0 ? 1 : -1)
+            })
         }
         .background(Color.black)
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
         .onAppear {
+            #if DEBUG
+            // 本地联调：SIMCTL_CHILD_P4CAN_CLUSTER_SKIN=plaid 等直接指定样式（便于截图）。
+            if let forced = ProcessInfo.processInfo.environment["P4CAN_CLUSTER_SKIN"],
+               ClusterSkin(rawValue: forced) != nil { skinRaw = forced }
+            #endif
             if live == nil { live = LiveClusterDataSource(environment: environment) }
             UIApplication.shared.isIdleTimerDisabled = keepAwake
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: keepAwake) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
         .task(id: modeRaw) { await loop() }
+    }
+
+    @ViewBuilder
+    private func skinView(size: CGSize) -> some View {
+        let ctx = ClusterSkinContext(reading: reading, launch: launch, zeroToHundred: zeroToHundred,
+                                     size: size, now: now, vehicle: environment.vehicleAppearance,
+                                     accelG: accelG, peakG: peakG,
+                                     dragPhase: dragPhase, dragElapsed: dragElapsed, dragDistance: dragDistance,
+                                     dragCurrent: dragCurrent, dragLast: dragLast)
+        switch skin {
+        case .tunnel: EmptyView()
+        case .burst: BurstSkin(ctx: ctx)
+        case .ring: RingSkin(ctx: ctx)
+        case .minimal: MinimalSkin(ctx: ctx)
+        case .track: TrackSkin(ctx: ctx, peakKph: peakKph, avgKph: avgKph)
+        case .plaid: PlaidSkin(ctx: ctx)
+        }
+    }
+
+    private func cycleSkin(_ step: Int) {
+        let all = ClusterSkin.allCases
+        let i = all.firstIndex(of: skin) ?? 0
+        selectSkin(all[(i + step + all.count) % all.count])
+    }
+
+    private func selectSkin(_ next: ClusterSkin) {
+        guard next != skin else { return }
+        Haptics.impact()
+        withAnimation(.easeInOut(duration: 0.25)) {
+            skinRaw = next.rawValue
+            skinToast = next.title
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            if skinToast == next.title { withAnimation(.easeOut(duration: 0.3)) { skinToast = nil } }
+        }
     }
 
     // MARK: - 布局
@@ -110,6 +194,18 @@ struct ClusterView: View {
 
     private var menu: some View {
         Menu {
+            Section(L10n.t("码表样式（左右滑动也可切换）", "Style (or swipe left / right)")) {
+                ForEach(ClusterSkin.allCases) { s in
+                    Button { selectSkin(s) } label: {
+                        if s == skin {
+                            Label(s.title, systemImage: "checkmark")
+                        } else {
+                            Text(s.title)
+                        }
+                        Text(s.subtitle)
+                    }
+                }
+            }
             Picker(L10n.t("数据来源", "Data source"), selection: $modeRaw) {
                 Text(L10n.t("自动（设备优先）", "Automatic (device first)")).tag(ClusterSourceMode.automatic.rawValue)
                 Text(L10n.t("演示数据", "Demo data")).tag(ClusterSourceMode.demo.rawValue)
@@ -150,7 +246,23 @@ struct ClusterView: View {
             now = Date()
             meter.update(speedKph: next.speedKph.value, at: now)
             if meter.intensity != launch { launch = meter.intensity }
+            let g = (meter.g * 100).rounded() / 100
+            if g != accelG { accelG = g }
+            if meter.peakG != peakG { peakG = meter.peakG }
+            drag.update(speedKph: next.speedKph.origin == .missing ? nil : next.speedKph.value,
+                        gear: next.gear.value, at: now)
+            if drag.phase != dragPhase { dragPhase = drag.phase }
+            let el = (drag.elapsed(at: now) * 100).rounded() / 100
+            if el != dragElapsed { dragElapsed = el }
+            let dist = drag.distance.rounded()
+            if dist != dragDistance { dragDistance = dist }
+            if drag.current != dragCurrent { dragCurrent = drag.current }
+            if drag.last != dragLast { dragLast = drag.last }
             if meter.lastZeroToHundred != zeroToHundred { zeroToHundred = meter.lastZeroToHundred }
+            stats.add(next.speedKph.origin == .missing ? nil : next.speedKph.value)
+            if stats.peak != peakKph { peakKph = stats.peak }
+            let avg = stats.average.map { ($0 * 1).rounded() }
+            if avg != avgKph { avgKph = avg }
             try? await Task.sleep(for: source.refreshInterval)
         }
     }

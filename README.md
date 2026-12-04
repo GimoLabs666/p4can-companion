@@ -28,10 +28,20 @@ Native iOS / iPadOS / macOS companion for P4-CAN Universal and T2CAN Universal
   </tr>
 </table>
 
+<p align="center"><b>仪表台 · 6 种码表样式</b>（iPhone 18 Pro Max 横屏，演示数据）<br><sub>Cluster · 6 styles (iPhone 18 Pro Max, landscape, demo data)</sub></p>
+
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/screenshots/cluster.jpg" width="460" alt="仪表台：实时数据"><br><sub><b>仪表台 · 实时数据</b> · Cluster, live</sub></td>
-    <td align="center"><img src="docs/screenshots/cluster-launch.jpg" width="460" alt="仪表台：弹射起步"><br><sub><b>仪表台 · 弹射起步（演示数据）</b> · Cluster, launch (demo)</sub></td>
+    <td align="center"><img src="docs/screenshots/cluster-tunnel.jpg" width="440" alt="时空隧道"><br><sub><b>时空隧道</b> · Time Tunnel</sub></td>
+    <td align="center"><img src="docs/screenshots/cluster-plaid.jpg" width="440" alt="Plaid 弹射"><br><sub><b>Plaid 弹射</b> · Plaid Launch</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/cluster-burst.jpg" width="440" alt="光爆"><br><sub><b>光爆</b> · Light Burst</sub></td>
+    <td align="center"><img src="docs/screenshots/cluster-ring.jpg" width="440" alt="环形"><br><sub><b>环形</b> · Ring</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/cluster-minimal.jpg" width="440" alt="极简"><br><sub><b>极简</b> · Minimal</sub></td>
+    <td align="center"><img src="docs/screenshots/cluster-track.jpg" width="440" alt="赛道"><br><sub><b>赛道</b> · Track</sub></td>
   </tr>
 </table>
 
@@ -97,16 +107,31 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 
 ### 仪表台
 
-状态页点「码表 / 仪表台」进入。横放手机铺满屏幕，竖放为上下排列；从小屏 iPhone 到 Pro Max、iPad 按屏幕短边等比缩放。
+状态页点「码表 / 仪表台」进入。横放手机铺满屏幕，竖放为上下排列；从 iPhone 17e 到 18 Pro Max、iPad 按屏幕尺寸等比缩放。
+
+**6 种码表样式**，右上角菜单「码表样式」选择，或在仪表台上**左右滑动**切换（会记住上次的选择）：
+
+| 样式 | 特点 |
+|---|---|
+| 时空隧道（默认） | 三角形激光网格透视隧道持续流动，弹射起步时冲刺 |
+| Plaid 弹射 | 参考 Model S Plaid 车机：D 挡停稳显示 LAUNCH READY 与起步灯，起步时黄灯依次熄灭、绿灯亮起、星空曲速跃迁（GOING TO PLAID），跑完显示 0–100 km/h、60 ft、330 ft、1/8、1/4 mile 成绩 |
+| 光爆 | 暖色放射光束随车速拉长、缓慢旋转，车速在右侧 |
+| 环形 | 发光圆环表盘（蓝 → 黄 → 红随车速），左侧电池最高 / 最低温度与车外温度，右侧车辆外观图 |
+| 极简 | 超大斜体车速 + 能量条，四角温度 / 扭矩 / 续航 |
+| 赛道 | 红色扇形从 12 点顺时针扫过表示车速，两侧本次峰值与平均车速 |
+
+通用：
 
 - **背景「时空隧道」**：三角形激光网格以透视纵深向画面中心延伸，持续朝你流动；线条带发光边缘，光脉冲每隔几秒从远处扫过。流速跟车速走，停车时缓慢漂移
 - **弹射起步**：按车速变化估算加速度（约 0.3 g 起触发，0.6 g 最强），网格流速最多 2.8 倍、视野前冲、脉冲连发、速度光线拉长；静止起步到 100 km/h 后显示「0–100」成绩 10 秒
-- **前景信息**：中间超大车速；左侧 P / R / N / D（当前挡位放大发光）；右侧 AP / NOA；底部电量（带电池条）、续航、方向盘扭矩。不显示转速
-- **数据来源**：车速 `/api/nag/stats` 的 `vehicleSpeedKph`（0x257，P4 与 T2CAN 都有，4 Hz）；挡位 `r79.gearName`；电量 / 续航来自 batt 固件的电池数据；扭矩 / AP `nag`，NOA `blink`
+- **前景信息**：车速、P / R / N / D、AP / NOA、电量、续航、扭矩，各样式按自己的布局排；不显示转速
+- **数据来源**：车速 `/api/nag/stats` 的 `vehicleSpeedKph`（0x257，P4 与 T2CAN 都有，4 Hz）；挡位 `r79.gearName`；电量 / 续航来自 batt 固件的电池数据；扭矩 / AP `nag`，NOA `blink`；车外温度与电池包温度 `/api/preheat/stats`（10 秒一次）
+- **加速度与计时**：由车速变化估算加速度（g）；Plaid 弹射的分段成绩按车速对时间积分估算，误差零点几秒，没有反应时间，仅供娱乐
 - **数据状态**：顶部显示实时（绿）/ 离线显示缓存及几秒前（橙）/ 未连接（红）/ 演示数据（蓝，注明非车辆真实读数）；单项过期、模拟、无数据分别标注
 - **不混入假数据**：连上设备时，缺失的项显示「--」。只有完全离线且无缓存，或在右上角菜单选「演示数据」时，才用模拟工况（含 0–100 约 4 秒的弹射）
 - **低干扰**：网格平时约三分之一亮度、近处大圈提前淡出，读数压在深色底板上；数字直接跳到新值不做滚动动画。默认保持屏幕常亮（菜单可关）；「减弱动态效果」时只保留缓慢漂移；低电量模式降到 30 帧
 - **接入新数据源**：实现 `ClusterDataSource`（`Features/Cluster/ClusterData.swift`），界面不用改
+- **新增样式**：在 `ClusterSkin` 加一项，在 `Features/Cluster/ClusterSkins.swift` 写对应视图
 
 ### 固件兼容
 
@@ -257,16 +282,31 @@ New pages appear only when the firmware supports them:
 
 ### Cluster
 
-Tap "Speedometer / Cluster" on the Status page. Turn the phone sideways for the full layout; in portrait it stacks vertically. Everything scales with the short side of the screen, from small iPhones to Pro Max and iPad.
+Tap "Speedometer / Cluster" on the Status page. Turn the phone sideways for the full layout; in portrait it stacks vertically. Everything scales with the screen, from iPhone 17e to 18 Pro Max and iPad.
+
+**Six styles**: pick one under "Style" in the top-right menu, or **swipe left / right** on the cluster (the choice is remembered):
+
+| Style | What it looks like |
+|---|---|
+| Time Tunnel (default) | Triangular laser-grid tunnel flowing toward you, rushing on launch |
+| Plaid Launch | Modelled on the Model S Plaid: LAUNCH READY and the tree when stopped in D; on launch the ambers drop one by one, green lights and the starfield jumps to warp (GOING TO PLAID); afterwards 0–100 km/h, 60 ft, 330 ft, 1/8 and 1/4 mile times |
+| Light Burst | Warm rays that stretch and slowly turn with speed; speed on the right |
+| Ring | Glowing ring (blue → yellow → red with speed), pack high / low and outside temperature on the left, your vehicle on the right |
+| Minimal | Huge italic speed with an energy bar; temperatures, torque and range in the corners |
+| Track | Red sweep from 12 o'clock for speed, session peak and average on the sides |
+
+Common to all styles:
 
 - **"Time tunnel" background**: a triangular laser grid recedes in perspective toward the centre and keeps flowing toward you, with glowing edges and a light pulse sweeping in every few seconds. Flow speed follows vehicle speed and drifts slowly when stopped
 - **Launch**: acceleration is estimated from the speed signal (triggers from about 0.3 g, full at 0.6 g): up to 2.8× flow, a forward lunge of the view, back-to-back pulses and longer speed streaks. After a standing start to 100 km/h the 0–100 time is shown for 10 s
-- **Readouts**: very large speed in the centre; P / R / N / D on the left (current gear enlarged and lit); AP / NOA on the right; battery (with bar), range and steering torque along the bottom. No RPM
-- **Data**: speed from `/api/nag/stats` `vehicleSpeedKph` (0x257, on both P4 and T2CAN, 4 Hz); gear `r79.gearName`; battery and range from batt firmware; torque / AP from `nag`, NOA from `blink`
+- **Readouts**: speed, P / R / N / D, AP / NOA, battery, range and torque, laid out per style. No RPM
+- **Data**: speed from `/api/nag/stats` `vehicleSpeedKph` (0x257, on both P4 and T2CAN, 4 Hz); gear `r79.gearName`; battery and range from batt firmware; torque / AP from `nag`, NOA from `blink`; outside and pack temperature from `/api/preheat/stats` (every 10 s)
+- **Acceleration and timing**: g is estimated from the speed signal; Plaid Launch split times integrate speed over time, so they are off by a few tenths, have no reaction time and are for fun only
 - **Data status**: the top bar shows Live (green), Offline · cached with age (orange), Not connected (red) or Demo data (blue, labelled as not real vehicle data); stale, simulated and missing items are marked individually
 - **No fake values while connected**: missing items show "--". Simulated data (including a ~4 s 0–100 launch) is used only when fully offline with no cache, or when Demo data is picked in the top-right menu
 - **Low distraction**: the grid runs at about a third of full brightness, near rings fade out early, readouts sit on dark plates, and numbers jump straight to new values. The screen stays awake by default (toggle in the menu); Reduce Motion keeps only a slow drift; Low Power Mode drops to 30 fps
 - **New data sources**: implement `ClusterDataSource` (`Features/Cluster/ClusterData.swift`); the UI does not change
+- **New styles**: add a case to `ClusterSkin` and its view in `Features/Cluster/ClusterSkins.swift`
 
 ### Firmware compatibility
 

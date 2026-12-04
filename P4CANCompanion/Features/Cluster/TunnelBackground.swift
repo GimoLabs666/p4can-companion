@@ -253,6 +253,10 @@ final class TunnelState {
 /// 只看车速本身：0.3 g 以下为 0，0.6 g 以上为 1（1 g ≈ 35.3 km/h 每秒）。
 final class LaunchMeter {
     private(set) var intensity = 0.0
+    /// 平滑后的纵向加速度（g，减速为负）。
+    var g: Double { accel / 35.3 }
+    /// 本次打开以来的最大加速度（g）。
+    private(set) var peakG = 0.0
     /// 最近一次 0–100 km/h 用时（秒），显示 10 秒后清掉。
     private(set) var lastZeroToHundred: Double?
     private var lastResultAt: Date?
@@ -273,6 +277,7 @@ final class LaunchMeter {
         accel += (a - accel) * min(1, dt / 0.35)
         let g = accel / 35.3
         intensity = min(max((g - 0.3) / 0.3, 0), 1)
+        peakG = max(peakG, g)
 
         // 0–100：从静止起步开始计时，到 100 km/h 停表；中途减速则作废。
         if v0 < 1, v >= 1 { runStart = t0 }
