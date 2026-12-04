@@ -50,6 +50,8 @@
 	<array>
 		<string>arm64</string>
 	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>连接 TSL9 蓝牙模块读取车辆状态</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

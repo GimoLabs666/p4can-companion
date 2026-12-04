@@ -150,7 +150,51 @@ final class LiveClusterDataSource: ClusterDataSource {
 enum ClusterSourceMode: String, CaseIterable, Identifiable {
     case automatic
     case demo
+    case tsl9      // 用 TSL9 蓝牙模块的车辆状态
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .automatic: return L10n.t("自动（设备优先）", "Automatic (device first)")
+        case .demo: return L10n.t("演示数据", "Demo data")
+        case .tsl9: return L10n.t("TSL9 蓝牙", "TSL9 Bluetooth")
+        }
+    }
+}
+
+/// 用 TSL9 蓝牙模块的车辆状态喂仪表台。数据来自模块每秒一次的上报。
+@MainActor
+final class TSL9ClusterDataSource: ClusterDataSource {
+    let name = "tsl9"
+    let refreshInterval: Duration = .milliseconds(200)
+
+    private let device: TSL9Device
+
+    init(device: TSL9Device) {
+        self.device = device
+    }
+
+    func refresh() async {
+        device.startPolling()
+    }
+
+    func reading() -> ClusterReading {
+        var r = ClusterReading()
+        guard let status = device.status else {
+            r.link = device.isReady ? .online : .offline
+            return r
+        }
+        // 模块每秒上报一次，超过 3 秒没更新就标为过期。
+        let age = Date().timeIntervalSince(status.receivedAt)
+        let origin: ClusterReading.Origin = device.isVirtual ? .simulated : (age <= 3 ? .live : .stale)
+        r.link = device.isVirtual ? .simulated : (age <= 3 ? .online : .cached)
+        r.updatedAt = status.receivedAt
+        r.speedKph = .init(value: status.speedKph, origin: origin)
+        if let gear = status.gear { r.gear = .init(value: gear, origin: origin) }
+        if let soc = status.socPct { r.socPct = .init(value: soc, origin: origin) }
+        if let outside = status.outsideC { r.outsideC = .init(value: outside, origin: origin) }
+        return r
+    }
 }
 
 // MARK: - 码表样式

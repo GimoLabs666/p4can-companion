@@ -60,6 +60,7 @@ struct SystemView: View {
                     case "ota": FirmwareUpdateView()
                     case "changelog": FirmwareChangelogView()
                     case "service": ServiceModeView()
+                    case "tsl9": TSL9View()
                     case "profile": VehicleProfileChangeView()
                     default: EmptyView()
                     }

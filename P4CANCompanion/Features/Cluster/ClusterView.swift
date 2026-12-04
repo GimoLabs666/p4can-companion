@@ -45,8 +45,12 @@ struct ClusterView: View {
 
     /// 自动模式下，设备离线且没有任何缓存时才用演示数据。
     private var usingDemo: Bool {
-        mode == .demo || (!environment.isOnline && !environment.hasRenderableData)
+        if mode == .tsl9 { return false }   // TSL9 有自己的状态条，不算演示数据
+        return mode == .demo || (!environment.isOnline && !environment.hasRenderableData)
     }
+
+    /// TSL9 蓝牙数据源：第一次用到时创建，之后复用。
+    @State private var tsl9Source: TSL9ClusterDataSource?
 
     var body: some View {
         GeometryReader { proxy in
@@ -100,6 +104,15 @@ struct ClusterView: View {
         .statusBarHidden(true)
         .onAppear {
             #if DEBUG
+            // 本地联调：SIMCTL_CHILD_P4CAN_CLUSTER_MODE=tsl9 指定数据源，并可用虚拟设备填充。
+            if let forcedMode = ProcessInfo.processInfo.environment["P4CAN_CLUSTER_MODE"],
+               ClusterSourceMode(rawValue: forcedMode) != nil {
+                modeRaw = forcedMode
+                if forcedMode == ClusterSourceMode.tsl9.rawValue,
+                   ProcessInfo.processInfo.environment["P4CAN_TSL9_VIRTUAL"] == "1" {
+                    environment.tsl9.loadVirtualDevice()
+                }
+            }
             // 本地联调：SIMCTL_CHILD_P4CAN_CLUSTER_SKIN=plaid 等直接指定样式（便于截图）。
             if let forced = ProcessInfo.processInfo.environment["P4CAN_CLUSTER_SKIN"],
                ClusterSkin(rawValue: forced) != nil { skinRaw = forced }
@@ -207,8 +220,9 @@ struct ClusterView: View {
                 }
             }
             Picker(L10n.t("数据来源", "Data source"), selection: $modeRaw) {
-                Text(L10n.t("自动（设备优先）", "Automatic (device first)")).tag(ClusterSourceMode.automatic.rawValue)
-                Text(L10n.t("演示数据", "Demo data")).tag(ClusterSourceMode.demo.rawValue)
+                ForEach(ClusterSourceMode.allCases) { mode in
+                    Text(mode.title).tag(mode.rawValue)
+                }
             }
             Toggle(L10n.t("保持屏幕常亮", "Keep screen on"), isOn: $keepAwake)
         } label: {
@@ -238,7 +252,16 @@ struct ClusterView: View {
                 continue
             }
             let source: ClusterDataSource
-            if usingDemo { source = demo } else if let live { source = live } else { source = demo }
+            if mode == .tsl9 {
+                if tsl9Source == nil { tsl9Source = TSL9ClusterDataSource(device: environment.tsl9) }
+                source = tsl9Source ?? demo
+            } else if usingDemo {
+                source = demo
+            } else if let live {
+                source = live
+            } else {
+                source = demo
+            }
             await source.refresh()
             let next = source.reading()
             // 数字直接跳到新值（行车时一眼读数，不能带滚动过渡）。
@@ -372,7 +395,7 @@ private struct ClusterStatusBar<Menu: View>: View {
     }
 
     private var detail: String? {
-        if usingDemo { return L10n.t("非车辆真实读数", "not real vehicle data") }
+        if usingDemo || reading.link == .simulated { return L10n.t("非车辆真实读数", "not real vehicle data") }
         guard reading.link != .online, let at = reading.updatedAt else { return nil }
         let s = Int(now.timeIntervalSince(at))
         return s < 60 ? L10n.t("\(s) 秒前", "\(s)s ago") : L10n.t("\(s / 60) 分钟前", "\(s / 60) min ago")

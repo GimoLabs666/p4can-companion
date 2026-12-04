@@ -133,6 +133,17 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 - **接入新数据源**：实现 `ClusterDataSource`（`Features/Cluster/ClusterData.swift`），界面不用改
 - **新增样式**：在 `ClusterSkin` 加一项，在 `Features/Cluster/ClusterSkins.swift` 写对应视图
 
+### TSL9 蓝牙模块（只读）
+
+「系统 → TSL9 蓝牙模块」。TSL9（非凡司令官）是另一家的蓝牙模块，走 BLE，不经过 Wi-Fi：
+
+- **连接**：服务 `FFF0`、特征 `FFF1`（写 + 通知），帧格式 `55 7F CMD LEN PAYLOAD SUM`
+- **密码**：模块自己的密码，存在本机钥匙串，验证通过前不读车辆状态
+- **只读内容**：模块信息（蓝牙 / 固件版本）、车速、挡位、电量、里程、车内 / 车外温度、前后备箱
+- **仪表台**：数据来源里可选「TSL9 蓝牙」，没接 P4 也能用码表
+- **不含车控写入**：门锁、座椅、灯光等写操作没有做。协议是社区逆向整理的，写入类动作风险高
+- 模拟器没有蓝牙，调试版有「载入虚拟设备数据」看界面；协议本身有离线测试（`Tests/TSL9Protocol`）
+
 ### 固件兼容
 
 | 固件 | 支持情况 |
@@ -307,6 +318,17 @@ Common to all styles:
 - **Low distraction**: the grid runs at about a third of full brightness, near rings fade out early, readouts sit on dark plates, and numbers jump straight to new values. The screen stays awake by default (toggle in the menu); Reduce Motion keeps only a slow drift; Low Power Mode drops to 30 fps
 - **New data sources**: implement `ClusterDataSource` (`Features/Cluster/ClusterData.swift`); the UI does not change
 - **New styles**: add a case to `ClusterSkin` and its view in `Features/Cluster/ClusterSkins.swift`
+
+### TSL9 Bluetooth module (read-only)
+
+Settings → TSL9 Bluetooth module. TSL9 is a third-party module that speaks BLE instead of Wi-Fi:
+
+- **Connection**: service `FFF0`, characteristic `FFF1` (write + notify), frames `55 7F CMD LEN PAYLOAD SUM`
+- **Password**: the module's own password, kept in the local keychain; vehicle status is not read before it passes
+- **Read-only data**: module info (Bluetooth / firmware version), speed, gear, battery, odometer, cabin / outside temperature, frunk / trunk
+- **Cluster**: pick "TSL9 Bluetooth" as the data source, so the cluster works without a P4
+- **No writes**: lock, seat and lighting actions are not implemented. The protocol comes from community reverse engineering, and write actions carry real risk
+- No Bluetooth in the simulator: debug builds can load virtual device data; the codec has offline tests in `Tests/TSL9Protocol`
 
 ### Firmware compatibility
 

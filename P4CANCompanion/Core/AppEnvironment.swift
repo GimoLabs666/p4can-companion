@@ -15,6 +15,9 @@ import Observation
 @MainActor
 @Observable
 final class AppEnvironment {
+    /// TSL9 蓝牙模块会话（只读）。与 HTTP 设备互不影响。
+    let tsl9 = TSL9Device()
+
 
     enum Phase: Equatable {
         case idle
