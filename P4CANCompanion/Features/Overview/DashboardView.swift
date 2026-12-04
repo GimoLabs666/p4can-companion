@@ -62,9 +62,10 @@ struct DashboardView: View {
                 }
                 // 本地联调：SIMCTL_CHILD_P4CAN_DASHBOARD_PAGE=battery 直接进入电池详情
                 .task {
-                    guard ProcessInfo.processInfo.environment["P4CAN_DASHBOARD_PAGE"] == "battery" else { return }
+                    let page = ProcessInfo.processInfo.environment["P4CAN_DASHBOARD_PAGE"]
+                    guard page == "battery" || page == "cluster" else { return }
                     try? await Task.sleep(for: .seconds(2))
-                    debugBattery = true
+                    if page == "cluster" { ClusterPresenter.present(environment: environment) } else { debugBattery = true }
                 }
                 .navigationDestination(isPresented: $debugBattery) { BatteryDetailView() }
                 #endif
@@ -80,6 +81,7 @@ struct DashboardView: View {
         DashboardHeroCard()
         DashboardSetupModeBanner()
         DashboardKPIGrid()
+        DashboardClusterEntry()
         DashboardBatteryCard()
         DashboardQuickStrip()
         DashboardCanBusCard().id("p4can")
@@ -425,6 +427,52 @@ private struct DashboardKPIGrid: View {
     private func boolText(_ value: Bool?, on: String, off: String) -> String {
         guard let value else { return "—" }
         return value ? on : off
+    }
+}
+
+// MARK: - 2.0 码表 / 仪表台入口
+
+/// 进入全屏仪表台：手机横放当车辆仪表用。离线也能进（显示演示数据并明确标注）。
+private struct DashboardClusterEntry: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Button {
+            Haptics.impact()
+            ClusterPresenter.present(environment: environment)
+        } label: {
+            HStack(spacing: Theme.spacing(1.5)) {
+                SettingsIcon(systemImage: "gauge.open.with.lines.needle.33percent", tint: P4Palette.indigo)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("码表 / 仪表台", "Speedometer / Cluster"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "rectangle.landscape.rotate")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(Theme.spacing(2))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .p4CardSurface()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L10n.t("全屏打开车速、挡位、电量仪表，支持横屏", "Opens a full-screen speed, gear and battery cluster; supports landscape"))
+    }
+
+    private var subtitle: String {
+        environment.isOnline
+            ? L10n.t("车速 · 挡位 · 电量，横放手机使用", "Speed · gear · battery, use in landscape")
+            : L10n.t("设备未连接时显示演示数据", "Shows demo data while disconnected")
     }
 }
 

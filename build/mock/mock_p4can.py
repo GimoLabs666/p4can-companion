@@ -1329,6 +1329,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(table[path])
         if path == "/api/lab/auto-lane-change/stats":
             return self.send_json(STATS["/api/ulc/stats"])
+        if path == "/api/nag/stats":
+            # 仪表台用：0x257 车速随时间变化（0→92→50→0 km/h，60 s 一圈）
+            body = dict(STATS[path])
+            ph = (time.time() % 60) / 60
+            kph = (0 if ph < .05 else 92 * min(1, (ph - .05) / .25) if ph < .55 else
+                   92 - 42 * min(1, (ph - .55) / .15) if ph < .85 else max(0, 50 * (1 - (ph - .85) / .1)))
+            body.update({"vehicleSpeedKph": round(kph, 2), "vehicleSpeedValid": True,
+                         "vehicleSpeedFresh": True, "vehicleSpeedAgeMs": 40})
+            return self.send_json(body)
         if path in STATS:
             if path == "/api/r79/ap-control/stats" and not FW_VARIANT.startswith("3.35.8"):
                 return self.send_json({k: v for k, v in STATS[path].items()

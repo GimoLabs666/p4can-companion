@@ -27,6 +27,13 @@ final class RootTabBarController: UITabBarController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("不支持 storyboard 初始化") }
 
+    /// 只有仪表台需要横屏（Info.plist 声明了横屏，否则系统不会旋转）；其他页面保持竖屏。
+    /// iPad 与 Mac 窗口不限制。
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        if traitCollection.userInterfaceIdiom != .phone { return .all }
+        return ClusterOrientation.mask
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 

@@ -5,7 +5,7 @@
 P4-CAN Universal / T2CAN Universal 的原生 iOS / iPadOS / macOS 控制台<br>
 Native iOS / iPadOS / macOS companion for P4-CAN Universal and T2CAN Universal
 
-[![version](https://img.shields.io/badge/version-3.74%20(95)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
+[![version](https://img.shields.io/badge/version-3.75%20(96)-34C759?style=flat-square)](https://github.com/Kaiser-DMr/p4can-companion/releases/latest) [![iOS](https://img.shields.io/badge/iOS-17%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![macOS](https://img.shields.io/badge/macOS-14%2B-007AFF?style=flat-square&logo=apple)](#下载与安装) [![license](https://img.shields.io/badge/license-GPL--3.0-FF9500?style=flat-square)](LICENSE)
 
 **[下载 / Download](https://github.com/Kaiser-DMr/p4can-companion/releases/latest)** · [简体中文](#简体中文) · [English](#english)
 
@@ -25,6 +25,13 @@ Native iOS / iPadOS / macOS companion for P4-CAN Universal and T2CAN Universal
     <td align="center"><img src="docs/screenshots/vehicle-appearance.png" width="230" alt="车辆外观"><br><sub><b>车辆外观</b> · Vehicle Appearance</sub></td>
     <td align="center"><img src="docs/screenshots/live-activity.jpg" width="230" alt="锁屏实时活动"><br><sub><b>锁屏实时活动</b> · Live Activity</sub></td>
     <td align="center"><img src="docs/screenshots/t2-status.png" width="230" alt="T2CAN 状态页"><br><sub><b>T2CAN 状态</b> · T2CAN Status</sub></td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/cluster.jpg" width="460" alt="仪表台：实时数据"><br><sub><b>仪表台 · 实时数据</b> · Cluster, live</sub></td>
+    <td align="center"><img src="docs/screenshots/cluster-launch.jpg" width="460" alt="仪表台：弹射起步"><br><sub><b>仪表台 · 弹射起步（演示数据）</b> · Cluster, launch (demo)</sub></td>
   </tr>
 </table>
 
@@ -63,6 +70,7 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 底部四个标签：**状态 / 功能 / 蓝牙 / 系统**。
 
 - **状态**：车辆图、设备在线、固件版本、CAN 收发与 Bus-Off（P4 三路；T2 两路 MCP2515 + TWAI）、挡位 / AP / NOA / 扭矩、扭矩趋势、电池信息（固件提供时）；点「电池」卡片查看健康度、容量对比与健康度趋势（batt 固件）
+- **码表 / 仪表台**：状态页「码表 / 仪表台」卡片进入，全屏、支持横屏，把手机当车辆仪表用（见下方「仪表台」）
 - **功能**：**灯光**（P4 专属爆闪）→ **功能**（NAG、ISA、DMS、限速、BlinkA、召唤、TLSSC、ALC、踏板、AP 加速/回收、灯光功能、电池预热，以及 R79 AP/状态、车窗、研究捕获、DMS 捕获、Mode H 等实验工具）→ **实验**（R79、FSD、SmartShift、地区、Lane Change、常驻 AP、Developer Test）。两列圆角卡片，支持搜索、长按置顶
 - **蓝牙**：S3XY 按键扫描/配对/连接、单击/双击/长按动作绑定、自动重连、日志导出
 - **App 语言**：简体中文、繁體中文（台湾用语）、English；默认跟随系统，可在「系统 → 语言」单独选择，也可在 iOS「设置 → P4管家 → 语言」指定
@@ -86,6 +94,19 @@ SwiftUI + UIKit，不是网页套壳；所有状态直接来自设备 HTTP API�
 - **语言**：写 `/api/dashboard/language`，只改设备网页语言，不改 App
 - **Service Mode**：进入维护模式、中国市场恢复帧、TLSSC 0x331 强制注入与间隔（10–60000 ms）
 - **NAG 高级参数**：新增「变道时暂停」
+
+### 仪表台
+
+状态页点「码表 / 仪表台」进入。横放手机铺满屏幕，竖放为上下排列；从小屏 iPhone 到 Pro Max、iPad 按屏幕短边等比缩放。
+
+- **背景「时空隧道」**：三角形激光网格以透视纵深向画面中心延伸，持续朝你流动；线条带发光边缘，光脉冲每隔几秒从远处扫过。流速跟车速走，停车时缓慢漂移
+- **弹射起步**：按车速变化估算加速度（约 0.3 g 起触发，0.6 g 最强），网格流速最多 2.8 倍、视野前冲、脉冲连发、速度光线拉长；静止起步到 100 km/h 后显示「0–100」成绩 10 秒
+- **前景信息**：中间超大车速；左侧 P / R / N / D（当前挡位放大发光）；右侧 AP / NOA；底部电量（带电池条）、续航、方向盘扭矩。不显示转速
+- **数据来源**：车速 `/api/nag/stats` 的 `vehicleSpeedKph`（0x257，P4 与 T2CAN 都有，4 Hz）；挡位 `r79.gearName`；电量 / 续航来自 batt 固件的电池数据；扭矩 / AP `nag`，NOA `blink`
+- **数据状态**：顶部显示实时（绿）/ 离线显示缓存及几秒前（橙）/ 未连接（红）/ 演示数据（蓝，注明非车辆真实读数）；单项过期、模拟、无数据分别标注
+- **不混入假数据**：连上设备时，缺失的项显示「--」。只有完全离线且无缓存，或在右上角菜单选「演示数据」时，才用模拟工况（含 0–100 约 4 秒的弹射）
+- **低干扰**：网格平时约三分之一亮度、近处大圈提前淡出，读数压在深色底板上；数字直接跳到新值不做滚动动画。默认保持屏幕常亮（菜单可关）；「减弱动态效果」时只保留缓慢漂移；低电量模式降到 30 帧
+- **接入新数据源**：实现 `ClusterDataSource`（`Features/Cluster/ClusterData.swift`），界面不用改
 
 ### 固件兼容
 
@@ -209,6 +230,7 @@ The app detects the board from `/api/system/stats` (`chipModel` on P4, `mcpReady
 Four tabs: **Status / Features / Bluetooth / Settings**.
 
 - **Status**: vehicle image, device online state, firmware, CAN buses (three on P4; MCP2515 + TWAI on T2) with RX/TX and bus-off counters, gear / AP / NOA / torque, torque trend, battery info when provided; tap the Battery card for health, a capacity comparison and the health trend (batt firmware)
+- **Speedometer / Cluster**: open it from the Status page; full screen with landscape support, turning the phone into a vehicle cluster (see "Cluster" below)
 - **Features**: **Lighting** (P4 only) → **Features** (NAG, ISA, DMS, vision speed, BlinkA, Summon, TLSSC, ALC, pedal, AP accel/regen, Lighting Features, preheat, plus lab tools such as R79 AP/status, window, research capture, DMS capture, Mode H) → **Experimental** (R79, FSD, SmartShift, country, lane change, continuous AP, Developer Test). Two-column rounded cards with search and long-press pinning
 - **Bluetooth**: S3XY button scan/pair/connect, single/double/long-press action mapping, auto-reconnect, log export
 - **App language**: Simplified Chinese, Traditional Chinese (Taiwan wording) and English. Follows the iPhone language by default; pick one in Settings → Language or in iOS Settings → P4管家 → Language
@@ -232,6 +254,19 @@ New pages appear only when the firmware supports them:
 - **Language**: writes `/api/dashboard/language`; changes the device dashboard only
 - **Service Mode**: enter service mode, China restore frames, TLSSC 0x331 force injection with 10–60000 ms interval
 - **NAG advanced**: new “pause during lane change” toggle
+
+### Cluster
+
+Tap "Speedometer / Cluster" on the Status page. Turn the phone sideways for the full layout; in portrait it stacks vertically. Everything scales with the short side of the screen, from small iPhones to Pro Max and iPad.
+
+- **"Time tunnel" background**: a triangular laser grid recedes in perspective toward the centre and keeps flowing toward you, with glowing edges and a light pulse sweeping in every few seconds. Flow speed follows vehicle speed and drifts slowly when stopped
+- **Launch**: acceleration is estimated from the speed signal (triggers from about 0.3 g, full at 0.6 g): up to 2.8× flow, a forward lunge of the view, back-to-back pulses and longer speed streaks. After a standing start to 100 km/h the 0–100 time is shown for 10 s
+- **Readouts**: very large speed in the centre; P / R / N / D on the left (current gear enlarged and lit); AP / NOA on the right; battery (with bar), range and steering torque along the bottom. No RPM
+- **Data**: speed from `/api/nag/stats` `vehicleSpeedKph` (0x257, on both P4 and T2CAN, 4 Hz); gear `r79.gearName`; battery and range from batt firmware; torque / AP from `nag`, NOA from `blink`
+- **Data status**: the top bar shows Live (green), Offline · cached with age (orange), Not connected (red) or Demo data (blue, labelled as not real vehicle data); stale, simulated and missing items are marked individually
+- **No fake values while connected**: missing items show "--". Simulated data (including a ~4 s 0–100 launch) is used only when fully offline with no cache, or when Demo data is picked in the top-right menu
+- **Low distraction**: the grid runs at about a third of full brightness, near rings fade out early, readouts sit on dark plates, and numbers jump straight to new values. The screen stays awake by default (toggle in the menu); Reduce Motion keeps only a slow drift; Low Power Mode drops to 30 fps
+- **New data sources**: implement `ClusterDataSource` (`Features/Cluster/ClusterData.swift`); the UI does not change
 
 ### Firmware compatibility
 
