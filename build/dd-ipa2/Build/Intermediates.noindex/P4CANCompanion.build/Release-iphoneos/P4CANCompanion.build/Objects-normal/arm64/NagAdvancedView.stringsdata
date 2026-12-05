@@ -1,0 +1,40 @@
+{
+  "source": "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Features/NagAdvancedView.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "0x370",
+        "location": {
+          "startingColumn": 27,
+          "startingLine": 263
+        }
+      },
+      {
+        "comment": "",
+        "key": "= %lld",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 276
+        }
+      },
+      {
+        "comment": "",
+        "key": "0",
+        "location": {
+          "startingColumn": 23,
+          "startingLine": 290
+        }
+      },
+      {
+        "comment": "",
+        "key": "#%lld",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 310
+        }
+      }
+    ]
+  },
+  "version": 1
+}

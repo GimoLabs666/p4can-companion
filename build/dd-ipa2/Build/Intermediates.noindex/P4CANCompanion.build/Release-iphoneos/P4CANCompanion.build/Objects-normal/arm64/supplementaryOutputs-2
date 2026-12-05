@@ -1,0 +1,51 @@
+{
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/AppEnvironment.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppEnvironment.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppEnvironment.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppEnvironment.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppEnvironment.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppEnvironment.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/AppUpdate.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppUpdate.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppUpdate.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppUpdate.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppUpdate.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/AppUpdate.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/BatteryHealthHistory.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/BatteryHealthHistory.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/BatteryHealthHistory.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/BatteryHealthHistory.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/BatteryHealthHistory.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/BatteryHealthHistory.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/DeviceSupport.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/DeviceSupport.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/DeviceSupport.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/DeviceSupport.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/DeviceSupport.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/DeviceSupport.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/FeatureCatalog.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureCatalog.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureCatalog.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureCatalog.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureCatalog.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureCatalog.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/FeaturePins.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeaturePins.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeaturePins.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeaturePins.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeaturePins.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeaturePins.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/FeatureTextEN.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureTextEN.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureTextEN.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureTextEN.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureTextEN.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-ipa2/Build/Intermediates.noindex/P4CANCompanion.build/Release-iphoneos/P4CANCompanion.build/Objects-normal/arm64/FeatureTextEN.swiftdeps"
+  }
+}

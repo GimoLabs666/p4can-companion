@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>P4-CAN 状态</key>
+	<string>P4-CAN Status</string>
+	<key>在 Mac 上快速打开 P4-CAN 控制台。</key>
+	<string>Open the P4-CAN console quickly on your Mac.</string>
+	<key>控制台在 Mac 窗口中运行</key>
+	<string>The console runs in its Mac window</string>
+</dict>
+</plist>

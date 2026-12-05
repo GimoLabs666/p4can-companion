@@ -1,0 +1,23 @@
+{
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Features/HeadlightStrobeView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/HeadlightStrobeView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/HeadlightStrobeView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/HeadlightStrobeView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/HeadlightStrobeView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/HeadlightStrobeView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Features/NagAdvancedView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NagAdvancedView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NagAdvancedView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NagAdvancedView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NagAdvancedView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NagAdvancedView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Features/RearFogStrobeView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/RearFogStrobeView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/RearFogStrobeView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/RearFogStrobeView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/RearFogStrobeView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/RearFogStrobeView.swiftdeps"
+  }
+}

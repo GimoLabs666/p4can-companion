@@ -1,0 +1,23 @@
+{
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Overview/LiveDataView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/LiveDataView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/LiveDataView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/LiveDataView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/LiveDataView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/LiveDataView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/S3XY/BluetoothView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/BluetoothView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/BluetoothView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/BluetoothView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/BluetoothView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/BluetoothView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/System/DiagnosticsView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/DiagnosticsView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/DiagnosticsView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/DiagnosticsView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/DiagnosticsView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/DiagnosticsView.swiftdeps"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "source": "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Cluster/ClusterSkins.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "KM/H",
+        "location": {
+          "startingColumn": 18,
+          "startingLine": 242
+        }
+      },
+      {
+        "comment": "",
+        "key": "KM / H",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 434
+        }
+      },
+      {
+        "comment": "",
+        "key": "SPEED",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 551
+        }
+      },
+      {
+        "comment": "",
+        "key": "KM/H",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 557
+        }
+      },
+      {
+        "comment": "",
+        "key": "KM/H",
+        "location": {
+          "startingColumn": 22,
+          "startingLine": 573
+        }
+      }
+    ]
+  },
+  "version": 1
+}

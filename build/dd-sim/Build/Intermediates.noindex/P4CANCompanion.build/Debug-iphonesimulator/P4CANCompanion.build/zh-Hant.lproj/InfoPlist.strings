@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>用於連線並管理區域網路內的 P4-CAN 裝置（預設 192.168.4.1），不會把任何資料上傳到網際網路。</string>
+</dict>
+</plist>

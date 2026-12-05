@@ -1,0 +1,44 @@
+{
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/System/VehicleAppearanceView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleAppearanceView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleAppearanceView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleAppearanceView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleAppearanceView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleAppearanceView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/System/VehicleProfileChangeView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleProfileChangeView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleProfileChangeView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleProfileChangeView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleProfileChangeView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/VehicleProfileChangeView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/System/WirelessView.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/WirelessView.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/WirelessView.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/WirelessView.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/WirelessView.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/WirelessView.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/SwiftPieces/Controls/CommitButton.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/CommitButton.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/CommitButton.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/CommitButton.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/CommitButton.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/CommitButton.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/SwiftPieces/Controls/ElasticButton.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/ElasticButton.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/ElasticButton.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/ElasticButton.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/ElasticButton.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/ElasticButton.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/UI/Components.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Components.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Components.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Components.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Components.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Components.swiftdeps"
+  }
+}

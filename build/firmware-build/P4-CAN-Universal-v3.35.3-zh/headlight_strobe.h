@@ -22,6 +22,7 @@
 
 #pragma once
 #include <stdint.h>
+#include "headlight_strobe_gesture_pure.h"
 
 enum HeadlightStrobeStateCode : uint8_t {
   HS_STATE_IDLE = 0,
@@ -34,7 +35,8 @@ enum HeadlightStrobeStateCode : uint8_t {
 enum HeadlightStrobeTriggerSource : uint8_t {
   HS_TRIGGER_APP = 0,
   HS_TRIGGER_S3XY = 1,
-  HS_TRIGGER_HOLD = 2,   // 物理拨杆按住（Web 开关控制）
+  HS_TRIGGER_HOLD = 2,      // 物理拨杆按住（Web 开关控制）
+  HS_TRIGGER_GESTURE = 3,   // 连按远光灯 3 下（无拨杆车型的主要触发方式）
 };
 
 enum HeadlightStrobeBeam : uint8_t {
@@ -74,6 +76,21 @@ struct HeadlightStrobeState {
   uint32_t durationMs;  // 本次生效的 durationMs
   uint8_t stopMode;     // 本次生效的 stopMode
 };
+
+// ── 远光灯按键手势：连按 3 下开始 / 再按一下退出 ───────────────────
+// 输入是车自己报的 0x3F5 高灯状态边沿，所以拨杆和无拨杆车型通用。
+#define HS_GESTURE_PRESSES      3u
+#define HS_GESTURE_WINDOW_MS 2500u
+#define HS_GESTURE_EDGE_GUARD_MS 120u
+#define HS_GESTURE_HOLD_STOP_MS  600u   // 非 IDLE 持续这么久 = 司机按住，退出爆闪
+
+static HsGestureStatePure hsGesture = {0, 0, 0};
+static uint8_t hsGesturePrevState = 0xFF;   // 上一次 0x3F5 高灯状态，0xFF = 未知
+static volatile uint8_t hsGesturePresses = 0;
+static volatile uint32_t hsGestureStarts = 0;
+static volatile uint32_t hsGestureStops = 0;
+static volatile uint8_t hsGestureLastState = 0xFF;
+static volatile uint32_t hsGestureHoldSinceMs = 0;
 
 static HeadlightStrobeConfig headlightStrobeConfig = {10, 100, HS_TRIGGER_APP, 0, 0, 30000, 0, 2500};
 
@@ -134,11 +151,34 @@ static inline void headlightStrobeSetBlocked(const char *reason) {
   portEXIT_CRITICAL(&headlightStrobeMux);
 }
 
+// ── 模板：有真帧用真帧，无拨杆车型用合成基帧 ─────────────────────
+// 无拨杆车型（Highland 3 / 新 Y 等）没有 SCCM 拨杆，总线上可能一帧 0x249 都没有，
+// 旧实现因此直接拦成 STALKLESS_UNSUPPORTED，远光爆闪用不了。
+// 这里按上游做法：没有真帧时用全 0 基帧（d2=d3=0，与原 SUPER_3CAN 表等价），
+// 高灯 nibble 由我们写、计数器与 CRC 仍按 0x249 模型算，所以帧本身是合法的。
+static volatile bool hsSyntheticTemplate = false;
+static volatile uint32_t hsSyntheticTx = 0;
+static volatile uint32_t hsSyntheticStarts = 0;
+
+static bool headlightStrobeTemplate(uint8_t &counter, uint8_t stock[4], bool &synthetic) {
+  if (stalkFrameSnapshot(counter, stock)) {
+    synthetic = false;
+    return true;
+  }
+  if (activeTurnSignalVariant != TURN_SIGNAL_STALKLESS) return false;
+  memset(stock, 0, 4);
+  synthetic = true;
+  return true;
+}
+
 // 用最新真实 0x249 模板发一帧；高灯 nibble 单独覆盖，转向/其它位保持模板值。
+// 无拨杆车型没有模板时改用合成基帧（见上）。
 static bool headlightStrobeSend(uint8_t beam) {
   uint8_t counter = 0;
   uint8_t stock[4] = {0};
-  if (!stalkFrameSnapshot(counter, stock)) return false;
+  bool synthetic = false;
+  if (!headlightStrobeTemplate(counter, stock, synthetic)) return false;
+  if (synthetic) hsSyntheticTx++;
 
   stock[1] = (uint8_t)((stock[1] & 0xCFu) | ((beam & 0x03u) << 4));
   const uint8_t turn = (uint8_t)(stock[2] & 0x0Fu);
@@ -188,28 +228,95 @@ static uint32_t hsHoldPullTotal = 0;
 static uint8_t hsHoldLastBeam = 0;
 
 
-// source: 0=APP, 1=S3XY。返回 false 时 blockReason 说明原因。
-static bool headlightStrobeBegin(uint8_t source) {
+static bool headlightStrobeBegin(uint8_t source, bool manual = false);
+static void headlightStrobeStop(const char *reason, bool restore);
+
+// 由 CAN RX 调用：只看 0x3F5 VCFRONT_lighting 的高灯状态位（车自己报的结果）。
+//
+// 连按 3 下 → 开始连续爆闪；退出有两种判据，都是为了在「我们在闪」时把司机按键
+// 和我们自己造成的状态跳变区分开：
+//   · 状态进入 LATCHED(2)：远光常开，是司机按下并保持，爆闪本身只会产生 0/1 交替；
+//   · 非 IDLE 状态持续 ≥ HS_GESTURE_HOLD_STOP_MS：爆闪半周期只有 100 ms 左右，
+//     持续这么久只能是司机按住。短促一按若被车报成 INTERMITTENT，会和爆闪混淆，
+//     这时用 App 的「停止并恢复」。
+static void headlightStrobeObserveCan(uint16_t id, uint8_t dlc, const uint8_t *data, uint32_t now) {
+  if (id != 0x3F5u || dlc < 4u || !data) return;
+  const uint8_t state = (uint8_t)((data[3] >> 4) & 0x03u);
+  if (state == hsGesturePrevState) return;
+  const uint8_t prev = hsGesturePrevState;
+  hsGesturePrevState = state;
+  hsGestureLastState = state;
+
+  const bool gestureRun = headlightStrobeIsActive() && headlightStrobeState.trigger == HS_TRIGGER_GESTURE;
+  if (gestureRun) {
+    // 退出判据一：司机把远光按下并保持（LATCHED）。
+    if (state == 2u && prev != 2u) {
+      headlightStrobeStop("GESTURE_STOP", true);
+      hsGestureStops++;
+    }
+    hsGestureHoldSinceMs = (state != 0u) ? now : 0u;
+    return;
+  }
+  // 爆闪是别的入口起的 / 正在恢复：这段时间的状态跳变不是司机按键。
+  if (headlightStrobeIsActive() || hsRestorePending) return;
+  if (!hsHighBeamPressEdgePure(state, prev == 0xFF ? 0u : prev)) return;
+  hsGestureHoldSinceMs = now;
+
+  if (hsGestureEdgePure(hsGesture, now, HS_GESTURE_PRESSES, HS_GESTURE_WINDOW_MS,
+                        HS_GESTURE_EDGE_GUARD_MS)) {
+    hsGesturePresses = HS_GESTURE_PRESSES;
+    if (headlightStrobeBegin(HS_TRIGGER_GESTURE, true)) hsGestureStarts++;
+    hsGestureHoldSinceMs = 0;
+    return;
+  }
+  hsGesturePresses = hsGesture.count;
+}
+
+// tick 里调用：非 IDLE 状态持续太久 → 认定司机按住远光，退出爆闪。
+static void headlightStrobeGestureTick(uint32_t now) {
+  if (!headlightStrobeIsActive() || headlightStrobeState.trigger != HS_TRIGGER_GESTURE) return;
+  if (hsGestureHoldSinceMs == 0u) return;
+  if ((uint32_t)(now - hsGestureHoldSinceMs) < HS_GESTURE_HOLD_STOP_MS) return;
+  headlightStrobeStop("GESTURE_STOP", true);
+  hsGestureStops++;
+  hsGestureHoldSinceMs = 0;
+}
+
+// source: 0=APP, 1=S3XY, 2=HOLD, 3=GESTURE。manual=true 表示「按住/手势」这类连续模式：
+// 不看保存的次数与时长，一直闪到 stop()，只受 maxRunMs 安全上限兜底。
+static bool headlightStrobeBegin(uint8_t source, bool manual) {
   if (headlightStrobeState.active) {
     headlightStrobeSetBlocked("ALREADY_ACTIVE");
     return false;
   }
-  if (activeTurnSignalVariant != TURN_SIGNAL_STALK) {
-    headlightStrobeSetBlocked("STALKLESS_UNSUPPORTED");
+  // 无拨杆车型不再直接拦截：没有 0x249 模板时用合成基帧（见 headlightStrobeTemplate）。
+  // 既不是有拨杆也不是无拨杆（变体还没判定出来）时仍然拦住，避免瞎发帧。
+  if (activeTurnSignalVariant != TURN_SIGNAL_STALK &&
+      activeTurnSignalVariant != TURN_SIGNAL_STALKLESS) {
+    headlightStrobeSetBlocked("VARIANT_UNKNOWN");
+    return false;
+  }
+  if (!activeProfileIsYl() && !activeCanAIsBody()) {
+    headlightStrobeSetBlocked("BUS_UNSUPPORTED");
     return false;
   }
   // HOLD（物理拨杆）不受 trigger 选择影响；APP/S3XY 必须与配置一致。
-  if (source != HS_TRIGGER_HOLD && source != headlightStrobeConfig.trigger) {
+  // HOLD 与 GESTURE 是“司机现场操作”，不受触发入口设置影响。
+  if (source != HS_TRIGGER_HOLD && source != HS_TRIGGER_GESTURE &&
+      source != headlightStrobeConfig.trigger) {
     headlightStrobeSetBlocked("SOURCE_MISMATCH");
     return false;
   }
 
   uint8_t counter = 0;
   uint8_t stock[4] = {0};
-  if (!stalkFrameSnapshot(counter, stock)) {
+  bool synthetic = false;
+  if (!headlightStrobeTemplate(counter, stock, synthetic)) {
     headlightStrobeSetBlocked("NO_STOCK_TEMPLATE");
     return false;
   }
+  hsSyntheticTemplate = synthetic;
+  if (synthetic && hsSyntheticStarts < 0xFFFFFFFFu) hsSyntheticStarts++;
 
   bool turnBusy = false;
   portENTER_CRITICAL(&blinkAMux);
@@ -228,16 +335,19 @@ static bool headlightStrobeBegin(uint8_t source) {
   const uint16_t cfgCount = headlightStrobeClampCount(headlightStrobeConfig.count);
   const uint16_t cfgInterval =
       headlightStrobeClampInterval(headlightStrobeConfig.intervalMs);
-  const uint16_t cfgDuration =
-      headlightStrobeClampDuration(headlightStrobeConfig.durationMs);
-  const uint8_t cfgStopMode =
-      headlightStrobeClampStopMode(headlightStrobeConfig.stopMode);
+  // manual：手势/按住 = 连续闪，只受 maxRunMs 兜底；否则按保存的模式来。
+  const uint16_t cfgDuration = manual
+      ? (uint16_t)0
+      : headlightStrobeClampDuration(headlightStrobeConfig.durationMs);
+  const uint8_t cfgStopMode = manual
+      ? (uint8_t)1
+      : headlightStrobeClampStopMode(headlightStrobeConfig.stopMode);
   const uint16_t cfgMaxRun = headlightStrobeClampMaxRun(headlightStrobeConfig.maxRunMs);
   // 三种模式：
   //   MANUAL   —— 只受 stop 控制，跑满 maxRunMs 强制停
   //   DURATION —— 固定总时长 durationMs
   //   COUNT    —— count × 2 × intervalMs
-  const uint32_t runTotal = (source == HS_TRIGGER_HOLD)
+  const uint32_t runTotal = (source == HS_TRIGGER_HOLD || manual)
       ? (uint32_t)cfgMaxRun   // 按住期间持续，最长 maxRunMs 兜底
       : (cfgStopMode == 1
              ? (uint32_t)cfgMaxRun

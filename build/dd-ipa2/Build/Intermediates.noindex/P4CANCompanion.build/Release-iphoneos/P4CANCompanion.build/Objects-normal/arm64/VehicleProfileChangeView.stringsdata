@@ -1,0 +1,40 @@
+{
+  "source": "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/System/VehicleProfileChangeView.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "STALK · 0x249",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 139
+        }
+      },
+      {
+        "comment": "",
+        "key": "STALKLESS · 0x3C2",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 140
+        }
+      },
+      {
+        "comment": "",
+        "key": "Body + Chassis",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 155
+        }
+      },
+      {
+        "comment": "",
+        "key": "Party + Chassis",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 156
+        }
+      }
+    ]
+  },
+  "version": 1
+}

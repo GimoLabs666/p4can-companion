@@ -1,0 +1,48 @@
+{
+  "source": "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/UI/Components.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "%lld%%",
+        "location": {
+          "startingColumn": 29,
+          "startingLine": 263
+        }
+      },
+      {
+        "comment": "",
+        "key": "%@, %@",
+        "location": {
+          "startingColumn": 29,
+          "startingLine": 598
+        }
+      },
+      {
+        "comment": "",
+        "key": "%@，%@%@",
+        "location": {
+          "startingColumn": 29,
+          "startingLine": 679
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld%%",
+        "location": {
+          "startingColumn": 29,
+          "startingLine": 709
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld%%",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 750
+        }
+      }
+    ]
+  },
+  "version": 1
+}

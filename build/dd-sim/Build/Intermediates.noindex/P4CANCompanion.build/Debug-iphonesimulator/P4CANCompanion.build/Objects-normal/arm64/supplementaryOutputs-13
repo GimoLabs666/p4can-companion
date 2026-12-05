@@ -1,0 +1,44 @@
+{
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/L10n.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/L10n.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/L10n.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/L10n.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/L10n.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/L10n.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/Models.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Models.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Models.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Models.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Models.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/Models.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/NetworkLog.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NetworkLog.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NetworkLog.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NetworkLog.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NetworkLog.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/NetworkLog.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/OfflineCache.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/OfflineCache.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/OfflineCache.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/OfflineCache.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/OfflineCache.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/OfflineCache.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/P4APIClient.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4APIClient.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4APIClient.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4APIClient.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4APIClient.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4APIClient.swiftdeps"
+  },
+  "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Core/P4JSON.swift" : {
+    "const-values" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4JSON.swiftconstvalues",
+    "dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4JSON.d",
+    "diagnostics" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4JSON.dia",
+    "object" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4JSON.o",
+    "swift-dependencies" : "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/build/dd-sim/Build/Intermediates.noindex/P4CANCompanion.build/Debug-iphonesimulator/P4CANCompanion.build/Objects-normal/arm64/P4JSON.swiftdeps"
+  }
+}

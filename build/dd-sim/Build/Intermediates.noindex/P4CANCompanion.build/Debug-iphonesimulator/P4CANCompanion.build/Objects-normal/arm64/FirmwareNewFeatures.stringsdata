@@ -1,0 +1,168 @@
+{
+  "source": "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/Features/Features/FirmwareNewFeatures.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "%lld °C",
+        "location": {
+          "startingColumn": 63,
+          "startingLine": 143
+        }
+      },
+      {
+        "comment": "",
+        "key": "BMS",
+        "location": {
+          "startingColumn": 32,
+          "startingLine": 154
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld / %lld",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 203
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld / %lld",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 207
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld / %lld ms",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 210
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld（%lld）",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 215
+        }
+      },
+      {
+        "comment": "",
+        "key": "%lld",
+        "location": {
+          "startingColumn": 91,
+          "startingLine": 219
+        }
+      },
+      {
+        "comment": "",
+        "key": "°C",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 253
+        }
+      },
+      {
+        "comment": "",
+        "key": "150",
+        "location": {
+          "startingColumn": 35,
+          "startingLine": 676
+        }
+      },
+      {
+        "comment": "",
+        "key": "AUTO",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 933
+        }
+      },
+      {
+        "comment": "",
+        "key": "V12 · 0x229",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 934
+        }
+      },
+      {
+        "comment": "",
+        "key": "V13/V14 · 0x678",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 935
+        }
+      },
+      {
+        "comment": "",
+        "key": "BODY",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 943
+        }
+      },
+      {
+        "comment": "",
+        "key": "CHASSIS",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 944
+        }
+      },
+      {
+        "comment": "",
+        "key": "PARTY",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 945
+        }
+      },
+      {
+        "comment": "",
+        "key": "—",
+        "location": {
+          "startingColumn": 35,
+          "startingLine": 961
+        }
+      },
+      {
+        "comment": "",
+        "key": "%@ %@",
+        "location": {
+          "startingColumn": 28,
+          "startingLine": 1234
+        }
+      },
+      {
+        "comment": "",
+        "key": "GPIO %lld",
+        "location": {
+          "startingColumn": 34,
+          "startingLine": 1241
+        }
+      },
+      {
+        "comment": "",
+        "key": "1",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 1572
+        }
+      },
+      {
+        "comment": "",
+        "key": "2",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 1573
+        }
+      }
+    ]
+  },
+  "version": 1
+}

@@ -47,6 +47,11 @@ struct HeadlightStrobeView: View {
     private var stats: P4JSON? { environment.endpointValue(P4Route.headlightStrobeStats) }
     @State private var supported = true
     @State private var stalkVariant = "STALK"
+    /// 固件没有 0x249 真帧、改用合成基帧时，界面要讲清楚。
+    @State private var templateSource = "stock"
+    /// 远光灯手势（连按三下）状态，仅用于界面提示。
+    @State private var gestureActive = false
+    @State private var gestureStarts = 0
     @State private var busy = false
     /// 保存成功后的短暂「已保存」态：确认出现在手指位置，而不是被标签栏挡住的行里。
     @State private var justSaved = false
@@ -213,11 +218,34 @@ struct HeadlightStrobeView: View {
 
             if !supported {
                 Section {
-                    Label(L10n.t("当前车型不支持 0x249 拨杆注入（无拨杆版本暂不支持）。",
-                                 "This vehicle does not support 0x249 stalk injection."),
-                          systemImage: "nosign")
+                    Label(L10n.t("车型还没判定（有拨杆 / 无拨杆），先开一段路让设备识别。",
+                                 "Vehicle variant is not identified yet (stalk or stalkless)."),
+                          systemImage: "questionmark.circle")
                         .font(.footnote)
                         .foregroundStyle(.p4Warn)
+                }
+            } else if stalkVariant == "STALKLESS" {
+                Section {
+                    Label(L10n.t("在车上连按 3 下远光灯键开始爆闪，按住远光灯约 0.5 秒退出。",
+                                 "On the car: press the high-beam button three times to start; hold it for about 0.5 s to stop."),
+                          systemImage: "hand.tap")
+                        .font(.footnote)
+                        .foregroundStyle(.p4OK)
+                    if templateSource == "synthetic" {
+                        Label(L10n.t("这一车型没有 0x249 拨杆帧，设备用合成帧驱动远光，实车未验证。",
+                                     "This vehicle has no 0x249 stalk frame; the device drives the high beam with a synthesized frame. Not verified on a car."),
+                              systemImage: "wand.and.stars")
+                            .font(.footnote)
+                            .foregroundStyle(.p4Info)
+                    }
+                }
+            } else if false {
+                Section {
+                    Label(L10n.t("无拨杆车型：设备用合成帧驱动 0x249 远光，实车未验证。",
+                                 "Stalkless vehicle: a synthesized 0x249 frame drives the high beam. Not verified on a car."),
+                          systemImage: "wand.and.stars")
+                        .font(.footnote)
+                        .foregroundStyle(.p4Info)
                 }
             }
 
@@ -338,13 +366,17 @@ struct HeadlightStrobeView: View {
                     caption: L10n.t("开/关之间的半周期，随「保存参数」一起写入设备。",
                                      "Time between on and off. Saved to the device with Save settings.")
                 )
-                Picker(selection: $triggerSource) {
-                    Text(L10n.t("App 按钮", "App button")).tag(0)
-                    Text(L10n.t("S3XY 按键", "S3XY button")).tag(1)
-                } label: {
-                    Label(L10n.t("触发入口", "Trigger source"), systemImage: "switch.2")
+                // 无拨杆车型只保留 App 入口：这条车型上 S3XY 没有触发通道，
+                // 选了只会把 App 按钮也一起锁死。
+                if stalkVariant != "STALKLESS" {
+                    Picker(selection: $triggerSource) {
+                        Text(L10n.t("App 按钮", "App button")).tag(0)
+                        Text(L10n.t("S3XY 按键", "S3XY button")).tag(1)
+                    } label: {
+                        Label(L10n.t("触发入口", "Trigger source"), systemImage: "switch.2")
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
             } header: {
                 Text(L10n.t("参数", "Parameters"))
             } footer: {
@@ -579,6 +611,9 @@ struct HeadlightStrobeView: View {
             if let value = await environment.refreshEndpoint(P4Route.headlightStrobeStats) {
                 supported = value.objectValue?["supported"]?.boolValue ?? supported
                 stalkVariant = value.objectValue?["stalkVariant"]?.stringValue ?? stalkVariant
+                templateSource = value.objectValue?["templateSource"]?.stringValue ?? templateSource
+                gestureActive = value.objectValue?["gestureActive"]?.boolValue ?? gestureActive
+                if let starts = value.objectValue?["gestureStarts"]?.intValue { gestureStarts = Int(starts) }
             }
             try? await Task.sleep(for: .milliseconds(800))
         }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>前大灯爆闪</key>
+	<string>頭燈爆閃</string>
+	<key>后雾灯爆闪</key>
+	<string>後霧燈爆閃</string>
+	<key>开始后雾灯爆闪，最长 30 秒后自动停止，整车下一帧即恢复原状态。</key>
+	<string>開始後霧燈爆閃，最長 30 秒後自動停止，車輛隨即恢復原本的燈光狀態。</string>
+	<key>按已保存的次数与间隔立即触发前大灯爆闪，结束后自动恢复原灯光状态。</key>
+	<string>按 App 內已儲存的次數與間隔立即觸發頭燈爆閃，結束後自動恢復原本的燈光狀態。</string>
+</dict>
+</plist>

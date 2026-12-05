@@ -1,0 +1,56 @@
+{
+  "source": "/Users/k/WorkBuddy/2026-11-17-19-25-27/P4CAN-Companion/P4CANCompanion/App/P4Shortcuts.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "前大灯爆闪",
+        "location": {
+          "startingColumn": 49,
+          "startingLine": 84
+        }
+      },
+      {
+        "comment": "",
+        "key": "按已保存的次数与间隔立即触发前大灯爆闪，结束后自动恢复原灯光状态。",
+        "location": {
+          "startingColumn": 27,
+          "startingLine": 87
+        }
+      },
+      {
+        "comment": "",
+        "key": "后雾灯爆闪",
+        "location": {
+          "startingColumn": 49,
+          "startingLine": 106
+        }
+      },
+      {
+        "comment": "",
+        "key": "开始后雾灯爆闪，最长 30 秒后自动停止，整车下一帧即恢复原状态。",
+        "location": {
+          "startingColumn": 27,
+          "startingLine": 109
+        }
+      },
+      {
+        "comment": "",
+        "key": "前大灯爆闪",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 136
+        }
+      },
+      {
+        "comment": "",
+        "key": "后雾灯爆闪",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 146
+        }
+      }
+    ]
+  },
+  "version": 1
+}

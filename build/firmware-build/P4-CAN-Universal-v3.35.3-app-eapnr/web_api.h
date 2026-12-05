@@ -6700,8 +6700,20 @@ static String headlightStrobeJson() {
   jw.u32("elapsedMs", headlightStrobeState.active
                           ? (uint32_t)(millis() - headlightStrobeState.startedAtMs)
                           : 0);
-  jw.boolean("supported", activeTurnSignalVariant == TURN_SIGNAL_STALK);
-  jw.string("stalkVariant", activeTurnSignalVariant == TURN_SIGNAL_STALK ? "STALK" : "STALKLESS");
+  jw.boolean("supported", activeTurnSignalVariant != TURN_SIGNAL_UNSET);
+  jw.string("stalkVariant", activeTurnSignalVariant == TURN_SIGNAL_STALK ? "STALK"
+                            : (activeTurnSignalVariant == TURN_SIGNAL_STALKLESS ? "STALKLESS" : "UNSET"));
+  // 无拨杆车型没有 0x249 模板时用合成基帧：界面据此提示“合成帧”，便于上车判读。
+  jw.string("templateSource", hsSyntheticTemplate ? "synthetic" : "stock");
+  jw.u32("syntheticStarts", hsSyntheticStarts);
+  // 远光灯手势：连按 3 下开始 / 按住或 LATCHED 退出
+  jw.u32("gesturePresses", hsGesturePresses);
+  jw.u32("gestureRequired", HS_GESTURE_PRESSES);
+  jw.u32("gestureStarts", hsGestureStarts);
+  jw.u32("gestureStops", hsGestureStops);
+  jw.boolean("gestureActive", headlightStrobeIsActive() &&
+                              headlightStrobeState.trigger == HS_TRIGGER_GESTURE);
+  jw.u32("syntheticTx", hsSyntheticTx);
   jw.boolean("active", active);
   jw.string("state", stateName);
   jw.u32("flashesDone", headlightStrobeState.flashesDone);
@@ -6849,7 +6861,12 @@ static void httpHeadlightStrobeConfig() {
 
 static void httpHeadlightStrobeTrigger() {
   headlightStrobeLoadPrefs();
-  if (!headlightStrobeBegin(HS_TRIGGER_APP)) {
+  // 入口按配置走：触发入口设为 S3XY 时，HTTP 触发（App / 快捷指令 / S3XY 转发）也算 S3XY，
+  // 否则这个选项一选就再也触发不了（旧的死路）。
+  const uint8_t source = (headlightStrobeConfig.trigger == HS_TRIGGER_S3XY)
+                             ? (uint8_t)HS_TRIGGER_S3XY
+                             : (uint8_t)HS_TRIGGER_APP;
+  if (!headlightStrobeBegin(source)) {
     server.send(409, "application/json",
                 String("{\"ok\":false,\"error\":\"") +
                     (headlightStrobeState.blockReason ? headlightStrobeState.blockReason : "BLOCKED") + "\"}");
