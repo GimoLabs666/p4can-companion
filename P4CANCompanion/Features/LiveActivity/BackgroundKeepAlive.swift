@@ -31,13 +31,21 @@ final class BackgroundKeepAlive {
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
         } catch {
+            #if DEBUG
+            NSLog("[P4LA] keepalive session failed %@", String(describing: error))
+            #endif
             return
         }
 
         let engine = AVAudioEngine()
         let player = AVAudioPlayerNode()
         let format = AVAudioFormat(standardFormatWithSampleRate: 8_000, channels: 1)!
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8_000) else { return }
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 8_000) else {
+            #if DEBUG
+            NSLog("[P4LA] keepalive buffer failed")
+            #endif
+            return
+        }
         buffer.frameLength = buffer.frameCapacity   // 1 秒静音（缓冲区默认全 0）
 
         engine.attach(player)
@@ -46,6 +54,9 @@ final class BackgroundKeepAlive {
         do {
             try engine.start()
         } catch {
+            #if DEBUG
+            NSLog("[P4LA] keepalive engine failed %@", String(describing: error))
+            #endif
             try? session.setActive(false, options: .notifyOthersOnDeactivation)
             return
         }
@@ -55,6 +66,9 @@ final class BackgroundKeepAlive {
         self.engine = engine
         self.player = player
         isRunning = true
+        #if DEBUG
+        NSLog("[P4LA] keepalive started")
+        #endif
         observeInterruptions()
     }
 

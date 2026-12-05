@@ -18,6 +18,12 @@ struct CanActivityWidget: Widget {
                 .activitySystemActionForegroundColor(Color.primary)
         } dynamicIsland: { context in
             let state = context.state
+            #if DEBUG
+            // 本地验证：确认活动状态真的解码到了 Widget（挡位 / 总线路数 / 电量）。
+            NSLog("[P4Widget] island gear=%@ buses=%d soc=%@",
+                  state.gear, state.buses.count,
+                  state.batterySoc.map { String(format: "%.0f", $0) } ?? "nil")
+            #endif
             let text = Copy(language: state.language)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {

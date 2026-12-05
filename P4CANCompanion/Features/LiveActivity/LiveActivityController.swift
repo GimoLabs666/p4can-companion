@@ -210,17 +210,23 @@ final class LiveActivityController {
                     guard let self, Self.isShowing(activity) else { return }
                     await activity.update(Self.content(state))
                     self.markPushed()
+                    #if DEBUG
                     NSLog("[P4LA] activated=%d", activity.activityState == .active ? 1 : 0)
+                    #endif
                 }
             }
             #if DEBUG
+            #if DEBUG
             NSLog("[P4LA] requested id=%@ state=%@", activity.id, String(describing: activity.activityState))
+            #endif
             #endif
             return true
         } catch {
             store(nil)
             #if DEBUG
+            #if DEBUG
             NSLog("[P4LA] request failed %@", String(describing: error))
+            #endif
             #endif
             return false
         }
