@@ -1,5 +1,5 @@
 #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
-import ActivityKit
+@preconcurrency import ActivityKit
 #endif
 import Foundation
 

@@ -35,6 +35,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
 
         environment.start()
+        #if DEBUG
+        // 本地联调：P4CAN_LA_TEST=1 直接起一个假数据的实时活动（不依赖设备连接）。
+        environment.startDebugLiveActivityIfRequested()
+        #endif
     }
 
     /// 回前台：立即刷新一次并恢复轮询，停止后台保活。

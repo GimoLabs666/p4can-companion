@@ -323,6 +323,26 @@ final class AppEnvironment {
     }
     private let liveActivity = LiveActivityController.shared
 
+    #if DEBUG
+    /// 本地联调：SIMCTL_CHILD_P4CAN_LA_TEST=1 不走网络，直接用假状态起一个实时活动，
+    /// 用来区分「ActivityKit / Widget 不显示」和「数据没送到」。
+    func startDebugLiveActivityIfRequested() {
+        guard ProcessInfo.processInfo.environment["P4CAN_LA_TEST"] == "1" else { return }
+        let buses = [
+            CanBusActivityState(name: "CAN 1 · BODY", online: true, detail: "RUNNING", shortName: "BODY", rxPerSecond: 120),
+            CanBusActivityState(name: "CAN 2 · CHASSIS", online: true, detail: "RUNNING", shortName: "CHASSIS", rxPerSecond: 96),
+            CanBusActivityState(name: "CAN 3 · PARTY", online: true, detail: "RUNNING", shortName: "PARTY", rxPerSecond: 64),
+        ]
+        let state = CanActivityAttributes.ContentState(
+            buses: buses, nagEnabled: true, blinkEnabled: false, tlsscEnabled: true,
+            gear: "D", vehicleModel: "Model Y (Juniper)", updatedAt: Date(),
+            vehicleArtwork: "VehicleModelYJuniper", apActive: true, noaActive: true,
+            torque: 1.35, batterySoc: 62, rangeKm: 312, language: "zh",
+            vehicleVariant: nil)
+        Task { await liveActivity.start(deviceName: "debug-host", state: state) }
+    }
+    #endif
+
     // MARK: - 生命周期
 
     init() {
@@ -887,6 +907,12 @@ final class AppEnvironment {
         if liveActivityEnabled {
             start()
             updateBackgroundKeepAlive()
+            // 刚进后台就推一帧：这一帧就是灵动岛/锁屏第一眼看到的内容。
+            // 以前要等下一次轮询（0.25–1 s），iOS 在这段时间可能已经把 App 挂起，
+            // 卡片就停在创建时的旧内容上，看起来像「不显示数据」。
+            if isOnline, !isShowingCachedData, !fastGroups.isEmpty, !canBuses.isEmpty {
+                liveActivity.pushNow(state: activityState())
+            }
         } else {
             stop()
         }
@@ -926,7 +952,11 @@ final class AppEnvironment {
                 rxPerSecond: rates[bus.index]
             )
         }
-        let gear = group("r79")["gearName"]?.stringValue ?? "—"
+        // 挡位：优先 r79 组；老固件或快照里缺这一组时再从全字段兜底找一次。
+        let gear = group("r79")["gearName"]?.stringValue
+            ?? stat("gearName")?.stringValue
+            ?? stat("gear")?.stringValue
+            ?? "—"
         let nag = group("nag")
         return CanActivityAttributes.ContentState(
             buses: buses,

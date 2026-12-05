@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 #if !targetEnvironment(macCatalyst)
-import ActivityKit
+@preconcurrency import ActivityKit
 
 /// 灵动岛 + 锁屏实时活动界面。
 ///
@@ -41,8 +41,14 @@ struct CanActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
                         MetricRow(state: state, text: text, compact: true)
-                        HStack(spacing: 6) {
-                            ForEach(state.buses) { BusPill(bus: $0, text: text) }
+                        if state.buses.isEmpty {
+                            Text(text.waiting)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            HStack(spacing: 6) {
+                                ForEach(state.buses) { BusPill(bus: $0, text: text) }
+                            }
                         }
                     }
                     .padding(.horizontal, 4)

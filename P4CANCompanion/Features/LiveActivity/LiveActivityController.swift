@@ -1,5 +1,5 @@
 #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
-import ActivityKit
+@preconcurrency import ActivityKit
 #endif
 import Foundation
 
@@ -11,9 +11,10 @@ import Foundation
 /// 上一个进程创建的活动仍留在锁屏。因此启动时先接管 `Activity.activities` 里已有的活动，
 /// 多余的全部结束，保证同一时间只有一个；关闭时同样结束全部，而不只是本进程创建的那个。
 ///
-/// 并发策略：ActivityKit 的 `Activity` 句柄不是 Sendable，控制器用 NSLock 保护句柄与启动标记，
-/// 句柄不跨隔离域传递（`@unchecked Sendable` 由锁保证）。
-final class LiveActivityController: @unchecked Sendable {
+/// 并发策略：ActivityKit 的 `Activity` 句柄不是 Sendable，整个控制器固定在主隔离域（`@MainActor`），
+/// 句柄不跨隔离域传递；`NSLock` 只用于同域内的重入保护。
+@MainActor
+final class LiveActivityController {
 
     static let shared = LiveActivityController()
 
@@ -90,6 +91,20 @@ final class LiveActivityController: @unchecked Sendable {
             guard let activity = self.takeCurrent(), Self.isShowing(activity) else { return }
             await activity.update(Self.content(state))
             self.markPushed()
+            #if DEBUG
+            NSLog("[P4LA] updated state=%@ gear=%@ buses=%d",
+                  String(describing: activity.activityState), state.gear, state.buses.count)
+            #endif
+        }
+    }
+
+    /// 不节流，立即推一帧。用于「刚进后台」「活动刚从 pending 转 active」这两个
+    /// 容易停在创建时内容的时刻。
+    func pushNow(state: CanActivityAttributes.ContentState) {
+        Task {
+            guard let activity = self.takeCurrent(), Self.isShowing(activity) else { return }
+            await activity.update(Self.content(state))
+            self.markPushed()
         }
     }
 
@@ -149,6 +164,10 @@ final class LiveActivityController: @unchecked Sendable {
         deviceName: String,
         state: CanActivityAttributes.ContentState
     ) async -> Bool {
+        #if DEBUG
+        NSLog("[P4LA] enabled=%d existing=%d", isSupported ? 1 : 0,
+              Activity<CanActivityAttributes>.activities.count)
+        #endif
         guard isSupported else {
             await endAll()
             return false
@@ -180,9 +199,29 @@ final class LiveActivityController: @unchecked Sendable {
             )
             store(activity)
             markPushed()
+            // iOS 26 起活动会先进入 pending（尚未上屏）。pending 期间推的内容系统会丢掉，
+            // 等活动真正 active 再补一帧，避免灵动岛一直停在创建时的初始内容。
+            if activity.activityState != .active {
+                Task { [weak self] in
+                    for _ in 0..<10 {
+                        try? await Task.sleep(for: .milliseconds(300))
+                        if activity.activityState == .active { break }
+                    }
+                    guard let self, Self.isShowing(activity) else { return }
+                    await activity.update(Self.content(state))
+                    self.markPushed()
+                    NSLog("[P4LA] activated=%d", activity.activityState == .active ? 1 : 0)
+                }
+            }
+            #if DEBUG
+            NSLog("[P4LA] requested id=%@ state=%@", activity.id, String(describing: activity.activityState))
+            #endif
             return true
         } catch {
             store(nil)
+            #if DEBUG
+            NSLog("[P4LA] request failed %@", String(describing: error))
+            #endif
             return false
         }
     }
@@ -201,7 +240,8 @@ final class LiveActivityController: @unchecked Sendable {
 /// Mac Catalyst 版：ActivityKit 不可用（Mac 没有灵动岛/锁屏实时活动），
 /// 保留完全相同的 API 以便上层代码无需分支，`isSupported` 恒为 false，
 /// 设置页会自动隐藏「锁屏与灵动岛」开关。
-final class LiveActivityController: @unchecked Sendable {
+@MainActor
+final class LiveActivityController {
 
     static let shared = LiveActivityController()
 
