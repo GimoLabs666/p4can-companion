@@ -18,6 +18,10 @@ build/mac/
 build/dd/
 build/dd-mac/
 build/dd-release/
+build/dd-ipa/
+build/dd-ipa2/
+build/dd-sim/
+build/*.ipa
 build/*.ipa
 build/*.zip
 

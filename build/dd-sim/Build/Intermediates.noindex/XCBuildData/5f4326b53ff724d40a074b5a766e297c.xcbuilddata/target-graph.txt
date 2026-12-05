@@ -1,4 +1,0 @@
-Target dependency graph (2 targets)
-Target 'P4CANCompanion' in project 'P4CANCompanion'
-➜ Explicit dependency on target 'P4CANWidgetExtension' in project 'P4CANCompanion'
-Target 'P4CANWidgetExtension' in project 'P4CANCompanion' (no dependencies)
