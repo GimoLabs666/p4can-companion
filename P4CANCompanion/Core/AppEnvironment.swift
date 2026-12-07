@@ -90,6 +90,12 @@ final class AppEnvironment {
     /// 固件是否是 baicyber/P4can-No-Reboot 分支（带 `/api/feifan/*`）。
     /// 这一系的 TLSSC 免重启开关在 `/api/feifan/config?id=eapNr`，不在 service-mode 下。
     private(set) var feifanSupported: Bool?
+    /// 单个接口是否存在。以前用预热接口代表整组 v3.35.2 功能，但 baicyber v3.29.3 分支
+    /// 有预热、SmartShift、CAN GPIO，却没有 FSD、R79 计时和维护模式：整组判定会留下点进去全是 404 的入口。
+    private(set) var smartShiftSupported: Bool?
+    private(set) var fsdSupported: Bool?
+    private(set) var r79TimingSupported: Bool?
+    private(set) var serviceModeSupported: Bool?
     /// 固件是否带 v3.35.6 功能（Developer Test / 召唤版本）。
     private(set) var v356Supported: Bool?
     /// 固件是否支持网页语言切换（3.35.5 起；3.35.8 仍保留，独立探测）。
@@ -456,6 +462,10 @@ final class AppEnvironment {
         newFeaturesSupported = nil
         lightingSupported = nil
         feifanSupported = nil
+        smartShiftSupported = nil
+        fsdSupported = nil
+        r79TimingSupported = nil
+        serviceModeSupported = nil
         v356Supported = nil
         dashboardLanguageSupported = nil
         // 探测时间也要清空，否则新设备要等 60 s 冷却才会被探测，期间新版功能入口全部隐藏。
@@ -561,6 +571,13 @@ final class AppEnvironment {
                 await probeCapability(\.strobeSupported, path: P4Route.headlightStrobeStats, using: currentClient)
             }
             await probeCapability(\.newFeaturesSupported, path: P4Route.preheatStats, using: currentClient)
+            // 只在预热存在（v3.35.2 一代或 baicyber）时再逐个确认，旧固件不多打 4 个 404。
+            if newFeaturesSupported == true {
+                await probeCapability(\.smartShiftSupported, path: P4Route.smartShiftStats, using: currentClient)
+                await probeCapability(\.fsdSupported, path: P4Route.fsdStats, using: currentClient)
+                await probeCapability(\.r79TimingSupported, path: P4Route.r79TimingStatus, using: currentClient)
+                await probeCapability(\.serviceModeSupported, path: P4Route.serviceModeStats, using: currentClient)
+            }
             if familyNow != .t2can {
                 await probeCapability(\.lightingSupported, path: P4Route.lightingStats, using: currentClient)
                 await probeCapability(\.feifanSupported, path: P4Route.feifanStatus, using: currentClient)

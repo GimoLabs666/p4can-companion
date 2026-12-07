@@ -462,7 +462,7 @@ private struct SystemSection: View {
                         "Resets disconnect the device. Make sure you understand the impact before continuing."))
         }
 
-        if environment.feifanSupported == true, environment.newFeaturesSupported != true {
+        if environment.feifanSupported == true {
             Section {
                 NavigationLink {
                     FeifanNoRebootView()
@@ -476,7 +476,7 @@ private struct SystemSection: View {
             }
         }
 
-        if environment.newFeaturesSupported == true {
+        if environment.newFeaturesSupported == true, environment.serviceModeSupported != false {
             Section {
                 NavigationLink {
                     ServiceModeView()

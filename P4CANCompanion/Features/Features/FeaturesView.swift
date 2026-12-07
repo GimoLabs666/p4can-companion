@@ -60,8 +60,17 @@ struct FeaturesView: View {
             if ["devTest", "summonVersion"].contains(module.id) {
                 return environment.v356Supported == true
             }
-            if ["preheat", "fsd", "smartShift", "r79Timing"].contains(module.id) {
-                return environment.newFeaturesSupported == true
+            if module.id == "preheat" { return environment.newFeaturesSupported == true }
+            // 逐个按接口判断：baicyber v3.29.3 分支有 SmartShift，没有 FSD 与 R79 计时。
+            // 尚未探测（nil）时沿用整组判定，避免刚连上时入口先消失再出现。
+            if module.id == "smartShift" {
+                return environment.newFeaturesSupported == true && environment.smartShiftSupported != false
+            }
+            if module.id == "fsd" {
+                return environment.newFeaturesSupported == true && environment.fsdSupported != false
+            }
+            if module.id == "r79Timing" {
+                return environment.newFeaturesSupported == true && environment.r79TimingSupported != false
             }
             return true
         }

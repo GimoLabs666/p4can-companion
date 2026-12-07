@@ -544,9 +544,9 @@ FeatureModule(
 FeatureModule(
             id: "lighting",
             title: "灯光功能",
-            summary: "AP 期间强制远光（需拨杆车型）与动态刹车灯（轻踩 / 重踩）。",
+            summary: "远光 / 后雾灯爆闪、AP 期间强制远光（需拨杆车型）与动态刹车灯（轻踩 / 重踩）。",
             titleEN: "Lighting Features",
-            summaryEN: "AP forced high beam (stalk profiles) and dynamic brake lights.",
+            summaryEN: "High beam / rear fog strobe, AP forced high beam (stalk profiles) and dynamic brake lights.",
             icon: "headlight.high.beam.fill",
             section: .driving,
             statsPath: P4Route.lightingStats,

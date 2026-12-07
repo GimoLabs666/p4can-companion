@@ -883,7 +883,11 @@ struct SmartShiftView: View {
     @State private var draftsLoaded = false
 
     private struct NumberSpec: Identifiable {
+        /// 状态 JSON（`config` 对象）里的字段名
         let key: String
+        /// `/api/smartshift/update` 接受的参数名。固件读写两侧用的不是同一套名字：
+        /// 以前直接拿 JSON 名去写，固件不认（`missing settings`），数值参数一直保存不上。
+        let param: String
         let label: String
         let labelEN: String
         let range: ClosedRange<Int>
@@ -891,14 +895,17 @@ struct SmartShiftView: View {
     }
 
     private let numberSpecs: [NumberSpec] = [
-        NumberSpec(key: "maxSpeedKph", label: "最高换挡车速 (km/h)", labelEN: "Max shift speed (km/h)", range: 0...8),
-        NumberSpec(key: "hardCutSpeedKph", label: "硬切断车速 (km/h)", labelEN: "Hard cut-off speed (km/h)", range: 1...30),
-        NumberSpec(key: "cooldownMs", label: "冷却时间 (ms)", labelEN: "Cooldown (ms)", range: 0...10000),
-        NumberSpec(key: "obstacleThresholdCm", label: "障碍物阈值 (cm)", labelEN: "Obstacle threshold (cm)", range: 1...499),
-        NumberSpec(key: "parkConfirmDeg", label: "P 挡确认角度 (°)", labelEN: "Park confirm angle (°)", range: 1...720),
-        NumberSpec(key: "driveReverseConfirmDeg", label: "D/R 确认角度 (°)", labelEN: "D/R confirm angle (°)", range: 1...720),
-        NumberSpec(key: "obstacleConfirmDeg", label: "障碍物确认角度 (°)", labelEN: "Obstacle confirm angle (°)", range: 1...720),
+        NumberSpec(key: "maxSpeedKph", param: "maxKph", label: "最高换挡车速 (km/h)", labelEN: "Max shift speed (km/h)", range: 0...8),
+        NumberSpec(key: "hardCutSpeedKph", param: "hardCutKph", label: "硬切断车速 (km/h)", labelEN: "Hard cut-off speed (km/h)", range: 1...30),
+        NumberSpec(key: "cooldownMs", param: "cooldownMs", label: "冷却时间 (ms)", labelEN: "Cooldown (ms)", range: 0...10000),
+        NumberSpec(key: "obstacleThresholdCm", param: "obstacleCm", label: "障碍物阈值 (cm)", labelEN: "Obstacle threshold (cm)", range: 1...499),
+        NumberSpec(key: "parkConfirmDeg", param: "pDeg", label: "P 挡确认角度 (°)", labelEN: "Park confirm angle (°)", range: 1...720),
+        NumberSpec(key: "driveReverseConfirmDeg", param: "drDeg", label: "D/R 确认角度 (°)", labelEN: "D/R confirm angle (°)", range: 1...720),
+        NumberSpec(key: "obstacleConfirmDeg", param: "obstacleDeg", label: "障碍物确认角度 (°)", labelEN: "Obstacle confirm angle (°)", range: 1...720),
     ]
+
+    /// baicyber v3.29.3 起：按压右滚轮挂 P（0 关 / 1 单击 / 2 长按 0.6 s）。旧固件没有此字段。
+    private var pressParkMode: Int? { config["pressParkMode"]?.intValue.map { Int($0) } }
 
     private var stats: P4JSON? { environment.endpointValue(P4Route.smartShiftStats) }
     private var object: [String: P4JSON] { stats?.objectValue ?? [:] }
@@ -945,6 +952,22 @@ struct SmartShiftView: View {
                     Text("PARTY").tag("2")
                 }
                 .disabled(!supported || busy)
+
+                if let mode = pressParkMode {
+                    Picker(L10n.t("右滚轮按压 → P", "Right wheel press → P"), selection: Binding(
+                        get: { mode },
+                        set: { value in Task { await updateValue("pressParkMode", String(value)) } }
+                    )) {
+                        Text(L10n.t("关闭", "Off")).tag(0)
+                        Text(L10n.t("单击", "Single click")).tag(1)
+                        Text(L10n.t("长按（0.6 秒）", "Hold (0.6 s)")).tag(2)
+                    }
+                    .disabled(!supported || busy)
+                    if mode != 0 {
+                        LabeledContent(L10n.t("右滚轮按键", "Right wheel key"), value: pressKeyText)
+                            .font(.subheadline)
+                    }
+                }
             } header: {
                 Text(L10n.t("控制", "Controls"))
             } footer: {
@@ -999,6 +1022,13 @@ struct SmartShiftView: View {
         .task { await poll() }
     }
 
+    /// 固件在 `scroll.pressSeen / pressed` 回报右滚轮按键位；一直「无帧」说明这台车不发这一位。
+    private var pressKeyText: String {
+        let scroll = object["scroll"]?.objectValue ?? [:]
+        guard scroll["pressSeen"]?.boolValue == true else { return L10n.t("无帧", "No frame") }
+        return scroll["pressed"]?.boolValue == true ? L10n.t("按下", "Down") : L10n.t("松开", "Up")
+    }
+
     private func updateFlag(_ key: String, _ value: Bool) async {
         busy = true
         defer { busy = false }
@@ -1017,16 +1047,34 @@ struct SmartShiftView: View {
         Haptics.impact()
     }
 
+    /// 一次提交全部数值：固件对整组做 `configValid`（例如硬切断车速不能低于最高换挡车速），
+    /// 逐项提交会在中间状态被拒。只提交与当前值不同的项；超出范围的直接提示，不静默跳过。
     private func saveNumbers() async {
+        var query: [P4Param] = []
+        for spec in numberSpecs {
+            let raw = (numbers[spec.key] ?? "").trimmingCharacters(in: .whitespaces)
+            guard !raw.isEmpty else { continue }
+            guard let value = Int(raw), spec.range.contains(value) else {
+                environment.toast = P4Toast(
+                    message: L10n.t("\(spec.label) 超出范围 \(spec.range.lowerBound)–\(spec.range.upperBound)",
+                                    "\(spec.labelEN) must be \(spec.range.lowerBound)–\(spec.range.upperBound)"),
+                    style: .failure)
+                return
+            }
+            if config[spec.key]?.intValue.map({ Int($0) }) == value { continue }
+            query.append(P4Param(spec.param, String(value)))
+        }
+        guard !query.isEmpty else {
+            environment.toast = P4Toast(message: L10n.t("参数没有变化", "Nothing changed"), style: .info)
+            return
+        }
         busy = true
         defer { busy = false }
-        for spec in numberSpecs {
-            guard let raw = numbers[spec.key], let value = Int(raw), spec.range.contains(value) else { continue }
-            _ = await fwWrite(environment, path: P4Route.smartShiftUpdate,
-                              query: [P4Param(spec.key, String(value))],
-                              storeTo: P4Route.smartShiftStats)
+        if await fwWrite(environment, path: P4Route.smartShiftUpdate,
+                         query: query, storeTo: P4Route.smartShiftStats) != nil {
+            environment.toast = P4Toast(message: L10n.t("已保存", "Saved"), style: .success)
+            Haptics.success()
         }
-        Haptics.success()
     }
 
     private func syncDrafts() {
@@ -1359,12 +1407,30 @@ struct LightingFeaturesView: View {
     private var highBeamRunning: Bool {
         object["highBeamStrobeRunning"]?.boolValue ?? object["strobeRunning"]?.boolValue ?? false
     }
-    /// baicyber hb3 起返回：无拨杆车型也能用「远光键 ×3」起爆，开关不再要求拨杆。
+    /// baicyber v3.29.3 返回：无拨杆车型改读方向盘远光按钮，开关不再要求拨杆。
     private var highStrobeSupported: Bool {
         object["highStrobeSupported"]?.boolValue ?? stalkSupported
     }
-    /// 有 `highStrobeSupported` 但没有拨杆 = 走远光键手势。
-    private var usesHighBeamButton: Bool { highStrobeSupported && !stalkSupported }
+    /// baicyber v3.29.3 起固件带触发方式、时长、闪速等可调参数（`highTrig` 等）。
+    private var hasGestureConfig: Bool { object["highTrig"] != nil }
+    /// 输入源：`button` = 无杆车方向盘远光按钮（0x3C2），否则左拨杆（0x249）。
+    private var usesWheelButton: Bool { object["highSource"]?.stringValue == "button" }
+    private var highTrig: Int { Int(object["highTrig"]?.intValue ?? 0) }
+    private var highTrigMax: Int { max(0, min(2, Int(object["highTrigMax"]?.intValue ?? 2))) }
+    private var highSec: Int { Int(object["highSec"]?.intValue ?? 6) }
+    private var fogSec: Int { Int(object["fogSec"]?.intValue ?? 6) }
+    private var fogTrig: Int? { object["fogTrig"]?.intValue.map { Int($0) } }
+    private var halfRange: ClosedRange<Double> {
+        let lo = Double(object["halfMin"]?.intValue ?? 40), hi = Double(object["halfMax"]?.intValue ?? 250)
+        return lo < hi ? lo...hi : 40...250
+    }
+    /// 时长档位取固件网页同一组；固件给了 `secMin/secMax` 就再按它裁掉越界项。
+    private func durationOptions(includeManual: Bool) -> [Int] {
+        let lo = Int(object["secMin"]?.intValue ?? 2), hi = Int(object["secMax"]?.intValue ?? 15)
+        let base = [2, 3, 4, 5, 6, 8, 10, 12, 15].filter { $0 >= lo && $0 <= hi }
+        return includeManual ? [0] + base : base
+    }
+    @State private var halfDraft: Double?
     private var rearFogRunning: Bool {
         object["rearFogStrobeRunning"]?.boolValue ?? object["fogRunning"]?.boolValue ?? false
     }
@@ -1374,9 +1440,12 @@ struct LightingFeaturesView: View {
         if object["apRunning"]?.boolValue == true || (object["running"]?.boolValue == true && object["strobeRunning"] == nil) {
             return L10n.t("AP 强制远光中", "AP forced high beam active")
         }
-        if usesHighBeamButton {
-            return highBeamStrobe ? L10n.t("已授权 · 连按远光键 3 下开始", "Enabled · press the high-beam button 3 times")
-                                  : L10n.t("无拨杆车型 · 可用远光键手势", "Stalkless · high-beam button gesture")
+        if hasGestureConfig, highBeamStrobe {
+            if object["stalkFrame"]?.boolValue == false {
+                return usesWheelButton ? L10n.t("等待 0x3C2 按键帧", "Waiting for 0x3C2") : L10n.t("等待 0x249 模板", "Waiting for 0x249")
+            }
+            return usesWheelButton ? L10n.t("已授权 · 用方向盘远光按钮触发", "Enabled · use the wheel high-beam button")
+                                   : L10n.t("已授权 · 用左拨杆触发", "Enabled · use the left stalk")
         }
         if !stalkSupported { return L10n.t("需要拨杆车型", "Requires a stalk profile") }
         if apForced { return L10n.t("已授权 · AP 内推拨杆启动", "Enabled · push the stalk in AP to start") }
@@ -1411,14 +1480,17 @@ struct LightingFeaturesView: View {
                 } header: {
                     Text(L10n.t("爆闪", "Strobe"))
                 } footer: {
-                    if usesHighBeamButton {
-                        Text(L10n.t("前大灯爆闪（无拨杆车型）：2.5 秒内连按远光键 3 下开始，亮灭各 70 ms；把远光按到常亮，或按住远光键约 0.4 秒停止。后雾灯爆闪：按住右滚轮，把左滚轮向下转，连闪 20 次。",
-                                    "High beam strobe (stalkless): press the high-beam button 3 times within 2.5 s to start, 70 ms on/off. Turn the high beam fully on, or hold the button for about 0.4 s, to stop. Rear fog strobe: hold the right scroll wheel and scroll the left wheel down; it flashes 20 times."))
+                    if hasGestureConfig {
+                        Text(strobeHelpText)
                     } else {
                         Text(L10n.t("前大灯爆闪：AP 中用拨杆快速往自己拉三次开始，再拉一次停止，亮灭各 70 ms。后雾灯爆闪：按住右滚轮，把左滚轮向下转，连闪 20 次。",
                                     "High beam strobe: pull the stalk toward you three times in AP to start, once to stop, 70 ms on/off. Rear fog strobe: hold the right scroll wheel and scroll the left wheel down; it flashes 20 times."))
                     }
                 }
+            }
+
+            if hasGestureConfig {
+                strobeSettingsSection
             }
 
             Section {
@@ -1450,10 +1522,10 @@ struct LightingFeaturesView: View {
                     (L10n.t("AP 激活", "AP active"), object["apActive"]?.boolValue == true ? L10n.t("是", "Yes") : L10n.t("否", "No")),
                     (L10n.t("拨杆车型", "Stalk profile"), stalkSupported ? L10n.t("是", "Yes") : L10n.t("否", "No")),
                     (L10n.t("前大灯爆闪运行", "High beam strobe"), highBeamRunning ? L10n.t("运行中", "Running") : L10n.t("—", "—")),
-                    (L10n.t("后雾灯爆闪运行", "Rear fog strobe"), rearFogRunning ? L10n.t("运行中", "Running") : L10n.t("—", "—")),
+                    (L10n.t("后雾灯爆闪运行", "Rear fog strobe"), rearFogText),
                     (L10n.t("发送 / 失败", "Sent / failed"),
                      "\(object["txOk"]?.intValue ?? 0) / \(object["txFail"]?.intValue ?? 0)"),
-                ])
+                ] + gestureStatusRows)
             }
         }
         .listStyle(.insetGrouped)
@@ -1465,6 +1537,115 @@ struct LightingFeaturesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) { ToastOverlay() }
         .task { await poll() }
+    }
+
+    private var strobeHelpText: String {
+        let source = usesWheelButton ? L10n.t("方向盘远光按钮", "wheel high-beam button")
+                                     : L10n.t("左拨杆", "left stalk")
+        let fog: String
+        if fogTrig == 0 {
+            fog = L10n.t("后雾灯爆闪：按住右滚轮，把左滚轮向下转。",
+                         "Rear fog strobe: hold the right wheel and scroll the left wheel down.")
+        } else {
+            fog = L10n.t("后雾灯爆闪：快速双击左滚轮开始，闪的时候再双击一次立即停止。",
+                         "Rear fog strobe: double-press the left wheel to start; double-press again to stop.")
+        }
+        return L10n.t("前大灯爆闪用\(source)触发，方式在下方选择：三连 = 快速按三次，按所选时长自动停；按住 = 一直按住爆闪，松手停；二合一 = 两者都生效。无拨杆车按住超过 2.5 秒会把远光交还车机。",
+                      "High beam strobe uses the \(source). Triple = press 3 times quickly, stops after the chosen duration. Hold = strobes while held, stops on release. Both = either works. On stalkless cars, holding longer than 2.5 s hands the high beam back to the car.")
+            + "\n" + fog
+    }
+
+    /// 触发方式、时长、闪速：固件原样提供，取值与固件网页一致。
+    @ViewBuilder private var strobeSettingsSection: some View {
+        Section {
+            Picker(L10n.t("远光触发方式", "High beam trigger"), selection: Binding(
+                get: { highTrig },
+                set: { value in Task { await update("highTrig", String(value)) } }
+            )) {
+                Text(L10n.t("三连", "Triple")).tag(0)
+                if highTrigMax >= 1 { Text(L10n.t("按住（松手停止）", "Hold (release to stop)")).tag(1) }
+                if highTrigMax >= 2 { Text(L10n.t("三连 / 按住（二合一）", "Triple + hold")).tag(2) }
+            }
+            .disabled(busy || unavailable || !highStrobeSupported)
+
+            Picker(L10n.t("远光爆闪时长", "High beam duration"), selection: Binding(
+                get: { highSec },
+                set: { value in Task { await update("highSec", String(value)) } }
+            )) {
+                ForEach(durationOptions(includeManual: true), id: \.self) { sec in
+                    Text(sec == 0 ? L10n.t("手动停止（不限时）", "Manual stop") : "\(sec) s").tag(sec)
+                }
+            }
+            .disabled(busy || unavailable || highTrig == 1)
+
+            VStack(alignment: .leading, spacing: 4) {
+                let half = halfDraft ?? Double(object["highHalf"]?.intValue ?? 70)
+                HStack {
+                    Text(L10n.t("远光爆闪速度", "High beam strobe speed"))
+                    Spacer()
+                    Text(String(format: "%.1f Hz", 1000 / (2 * max(40, half))))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: Binding(get: { half }, set: { halfDraft = $0 }),
+                       in: halfRange, step: 10) { editing in
+                    guard !editing, let value = halfDraft else { return }
+                    Task {
+                        await update("highHalf", String(Int(value)))
+                        halfDraft = nil
+                    }
+                }
+                .disabled(busy || unavailable)
+            }
+
+            Picker(L10n.t("后雾灯爆闪时长", "Rear fog duration"), selection: Binding(
+                get: { fogSec },
+                set: { value in Task { await update("fogSec", String(value)) } }
+            )) {
+                ForEach(durationOptions(includeManual: false), id: \.self) { sec in
+                    Text("\(sec) s").tag(sec)
+                }
+            }
+            .disabled(busy || unavailable)
+
+            if let trig = fogTrig {
+                Picker(L10n.t("后雾灯触发方式", "Rear fog trigger"), selection: Binding(
+                    get: { trig },
+                    set: { value in Task { await update("fogTrig", String(value)) } }
+                )) {
+                    Text(L10n.t("双击左滚轮", "Double-press left wheel")).tag(1)
+                    Text(L10n.t("旧手势（可能动音量）", "Legacy (may change volume)")).tag(0)
+                }
+                .disabled(busy || unavailable)
+            }
+        } header: {
+            Text(L10n.t("爆闪设置", "Strobe settings"))
+        } footer: {
+            Text(L10n.t("三连时才按时长自动停；按住模式下时长不生效。速度向左更快。",
+                        "Duration applies to Triple only. Slide left for faster."))
+        }
+    }
+
+    private var rearFogText: String {
+        guard rearFogRunning else { return "—" }
+        if let edge = object["fogEdge"]?.intValue {
+            let total = fogSec * 10
+            let hint = object["fogPress"]?.intValue == 1 ? L10n.t(" · 再按一下停止", " · one more press stops") : ""
+            return "\(edge)/\(total)" + hint
+        }
+        return L10n.t("运行中", "Running")
+    }
+
+    private var gestureStatusRows: [(String, String)] {
+        guard hasGestureConfig else { return [] }
+        var rows: [(String, String)] = [
+            (L10n.t("输入", "Input"), usesWheelButton ? L10n.t("方向盘远光按钮", "Wheel high-beam button") : L10n.t("左拨杆", "Left stalk")),
+        ]
+        if usesWheelButton {
+            // 三连按之后这个数必须涨；不涨说明手势没进来，涨了不亮说明车没认注入。
+            rows.append((L10n.t("0x3C2 注入", "0x3C2 injected"), "\(object["high3c2Tx"]?.intValue ?? 0)"))
+        }
+        return rows
     }
 
     private func update(_ key: String, _ value: String) async {
