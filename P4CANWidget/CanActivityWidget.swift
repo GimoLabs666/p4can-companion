@@ -82,7 +82,8 @@ struct LockScreenView: View {
     private var text: Copy { Copy(language: state.language) }
 
     var body: some View {
-        VStack(spacing: 7) {
+        // 系统上限 160 pt，超出部分被裁掉；改动布局后用 build/mock/LockScreenSizeProbe.swift 复测。
+        VStack(spacing: 6) {
             HStack(alignment: .center, spacing: 10) {
                 VehicleArt(name: state.vehicleArtwork, variant: state.vehicleVariant)
                     .frame(width: 92, height: 36)
@@ -104,7 +105,7 @@ struct LockScreenView: View {
                     .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 4)
-                GearBadge(gear: state.gear, size: 38, text: text)
+                GearBadge(gear: state.gear, size: 36, text: text)
             }
 
             if state.buses.isEmpty {
@@ -124,7 +125,7 @@ struct LockScreenView: View {
             FeatureRow(state: state, text: text)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
         .opacity(isStale ? 0.6 : 1)
     }
 }
@@ -312,7 +313,7 @@ struct BusPill: View {
                 .minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 7)
-        .padding(.vertical, 4)
+        .padding(.vertical, 3)
         .frame(maxWidth: .infinity)
         .background((bus.online ? Color.green : Color.red).opacity(0.12), in: Capsule())
         .accessibilityElement(children: .combine)

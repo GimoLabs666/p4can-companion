@@ -930,11 +930,12 @@ final class AppEnvironment {
         if liveActivityEnabled {
             start()
             updateBackgroundKeepAlive()
-            // 刚进后台就推一帧：这一帧就是灵动岛/锁屏第一眼看到的内容。
-            // 以前要等下一次轮询（0.25–1 s），iOS 在这段时间可能已经把 App 挂起，
-            // 卡片就停在创建时的旧内容上，看起来像「不显示数据」。
-            if isOnline, !isShowingCachedData, !fastGroups.isEmpty, !canBuses.isEmpty {
-                liveActivity.pushNow(state: activityState())
+            // 刚进后台就推一帧：等下一次轮询的这段时间里 iOS 可能已经挂起 App，卡片会停在旧内容。
+            if isOnline, !isShowingCachedData, !fastGroups.isEmpty, !canBuses.isEmpty, liveActivity.isActive {
+                let state = activityState()
+                lastLiveActivityState = state
+                lastLiveActivityPushAt = state.updatedAt
+                liveActivity.update(state: state)
             }
         } else {
             stop()
