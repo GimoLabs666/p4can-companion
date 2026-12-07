@@ -53,9 +53,9 @@ struct FeaturesView: View {
                 return environment.strobeSupported != false
             }
             if module.id == "lighting" {
-                // 3.35.2 起先展示入口；3.35.2 上点进去会明确提示需要 3.35.3，
-                // 而不是整行消失让人以为 App 没更新。
-                return environment.newFeaturesSupported == true
+                // 灯光接口本身存在就展示（baicyber v3.29.3 分支也有 /api/lighting/*，但没有预热）。
+                // 3.35.2 上点进去会明确提示需要 3.35.3，而不是整行消失让人以为 App 没更新。
+                return environment.lightingSupported == true || environment.newFeaturesSupported == true
             }
             if ["devTest", "summonVersion"].contains(module.id) {
                 return environment.v356Supported == true

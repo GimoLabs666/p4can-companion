@@ -87,6 +87,9 @@ final class AppEnvironment {
     private(set) var newFeaturesSupported: Bool?
     /// 固件是否带 v3.35.3 的 Lighting Features（AP 强制远光 / 动态刹车灯）。
     private(set) var lightingSupported: Bool?
+    /// 固件是否是 baicyber/P4can-No-Reboot 分支（带 `/api/feifan/*`）。
+    /// 这一系的 TLSSC 免重启开关在 `/api/feifan/config?id=eapNr`，不在 service-mode 下。
+    private(set) var feifanSupported: Bool?
     /// 固件是否带 v3.35.6 功能（Developer Test / 召唤版本）。
     private(set) var v356Supported: Bool?
     /// 固件是否支持网页语言切换（3.35.5 起；3.35.8 仍保留，独立探测）。
@@ -452,6 +455,7 @@ final class AppEnvironment {
         strobeSupported = nil
         newFeaturesSupported = nil
         lightingSupported = nil
+        feifanSupported = nil
         v356Supported = nil
         dashboardLanguageSupported = nil
         // 探测时间也要清空，否则新设备要等 60 s 冷却才会被探测，期间新版功能入口全部隐藏。
@@ -544,6 +548,7 @@ final class AppEnvironment {
         if familyNow == .t2can {
             setIfChanged(\.strobeSupported, false)
             setIfChanged(\.lightingSupported, false)
+            setIfChanged(\.feifanSupported, false)
             setIfChanged(\.v356Supported, false)
             setIfChanged(\.dashboardLanguageSupported, false)
         }
@@ -558,6 +563,7 @@ final class AppEnvironment {
             await probeCapability(\.newFeaturesSupported, path: P4Route.preheatStats, using: currentClient)
             if familyNow != .t2can {
                 await probeCapability(\.lightingSupported, path: P4Route.lightingStats, using: currentClient)
+                await probeCapability(\.feifanSupported, path: P4Route.feifanStatus, using: currentClient)
                 await probeCapability(\.v356Supported, path: P4Route.developerTestStats, using: currentClient)
                 await probeCapability(\.dashboardLanguageSupported, path: P4Route.dashboardLanguage, using: currentClient)
             }

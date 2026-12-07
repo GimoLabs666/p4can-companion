@@ -60,6 +60,7 @@ struct SystemView: View {
                     case "ota": FirmwareUpdateView()
                     case "changelog": FirmwareChangelogView()
                     case "service": ServiceModeView()
+                    case "feifanNoReboot": FeifanNoRebootView()
                     case "tsl9": TSL9View()
                     case "profile": VehicleProfileChangeView()
                     default: EmptyView()
@@ -459,6 +460,20 @@ private struct SystemSection: View {
         } footer: {
             Text(L10n.t("重置与恢复出厂会断开连接，请确认已知晓影响后再执行。",
                         "Resets disconnect the device. Make sure you understand the impact before continuing."))
+        }
+
+        if environment.feifanSupported == true, environment.newFeaturesSupported != true {
+            Section {
+                NavigationLink {
+                    FeifanNoRebootView()
+                } label: {
+                    IconRow(title: L10n.t("TLSSC 免重启", "TLSSC no-reboot"),
+                            subtitle: L10n.t("baicyber 固件 · 上电补发 0x331",
+                                             "baicyber firmware · replays 0x331 at power-on"),
+                            systemImage: "arrow.triangle.2.circlepath",
+                            tint: P4Palette.gray)
+                }
+            }
         }
 
         if environment.newFeaturesSupported == true {

@@ -1355,11 +1355,29 @@ struct LightingFeaturesView: View {
     private var hasStrobe: Bool { object["highBeamStrobe"] != nil || object["rearFogStrobe"] != nil }
     private var highBeamStrobe: Bool { object["highBeamStrobe"]?.boolValue ?? false }
     private var rearFogStrobe: Bool { object["rearFogStrobe"]?.boolValue ?? false }
-    private var highBeamRunning: Bool { object["highBeamStrobeRunning"]?.boolValue ?? false }
-    private var rearFogRunning: Bool { object["rearFogStrobeRunning"]?.boolValue ?? false }
+    /// 官方固件字段 `highBeamStrobeRunning`；baicyber 分支叫 `strobeRunning`。
+    private var highBeamRunning: Bool {
+        object["highBeamStrobeRunning"]?.boolValue ?? object["strobeRunning"]?.boolValue ?? false
+    }
+    /// baicyber hb3 起返回：无拨杆车型也能用「远光键 ×3」起爆，开关不再要求拨杆。
+    private var highStrobeSupported: Bool {
+        object["highStrobeSupported"]?.boolValue ?? stalkSupported
+    }
+    /// 有 `highStrobeSupported` 但没有拨杆 = 走远光键手势。
+    private var usesHighBeamButton: Bool { highStrobeSupported && !stalkSupported }
+    private var rearFogRunning: Bool {
+        object["rearFogStrobeRunning"]?.boolValue ?? object["fogRunning"]?.boolValue ?? false
+    }
 
     private var statusText: String {
-        if object["running"]?.boolValue == true { return L10n.t("AP 强制远光中", "AP forced high beam active") }
+        if highBeamRunning { return L10n.t("远光爆闪中", "High beam strobe running") }
+        if object["apRunning"]?.boolValue == true || (object["running"]?.boolValue == true && object["strobeRunning"] == nil) {
+            return L10n.t("AP 强制远光中", "AP forced high beam active")
+        }
+        if usesHighBeamButton {
+            return highBeamStrobe ? L10n.t("已授权 · 连按远光键 3 下开始", "Enabled · press the high-beam button 3 times")
+                                  : L10n.t("无拨杆车型 · 可用远光键手势", "Stalkless · high-beam button gesture")
+        }
         if !stalkSupported { return L10n.t("需要拨杆车型", "Requires a stalk profile") }
         if apForced { return L10n.t("已授权 · AP 内推拨杆启动", "Enabled · push the stalk in AP to start") }
         return L10n.t("就绪", "Ready")
@@ -1383,7 +1401,7 @@ struct LightingFeaturesView: View {
                            isOn: Binding(get: { highBeamStrobe }, set: { value in
                                Task { await update("highBeamStrobe", value ? "1" : "0") }
                            }))
-                        .disabled(busy || !stalkSupported || unavailable)
+                        .disabled(busy || !highStrobeSupported || unavailable)
 
                     Toggle(L10n.t("后雾灯爆闪", "Rear fog strobe"),
                            isOn: Binding(get: { rearFogStrobe }, set: { value in
@@ -1393,8 +1411,13 @@ struct LightingFeaturesView: View {
                 } header: {
                     Text(L10n.t("爆闪", "Strobe"))
                 } footer: {
-                    Text(L10n.t("前大灯爆闪：AP 中用拨杆快速往自己拉三次开始，再拉一次停止，亮灭各 70 ms。后雾灯爆闪：按住右滚轮，把左滚轮向下转，连闪 20 次。",
-                                "High beam strobe: pull the stalk toward you three times in AP to start, once to stop, 70 ms on/off. Rear fog strobe: hold the right scroll wheel and scroll the left wheel down; it flashes 20 times."))
+                    if usesHighBeamButton {
+                        Text(L10n.t("前大灯爆闪（无拨杆车型）：2.5 秒内连按远光键 3 下开始，亮灭各 70 ms；把远光按到常亮，或按住远光键约 0.4 秒停止。后雾灯爆闪：按住右滚轮，把左滚轮向下转，连闪 20 次。",
+                                    "High beam strobe (stalkless): press the high-beam button 3 times within 2.5 s to start, 70 ms on/off. Turn the high beam fully on, or hold the button for about 0.4 s, to stop. Rear fog strobe: hold the right scroll wheel and scroll the left wheel down; it flashes 20 times."))
+                    } else {
+                        Text(L10n.t("前大灯爆闪：AP 中用拨杆快速往自己拉三次开始，再拉一次停止，亮灭各 70 ms。后雾灯爆闪：按住右滚轮，把左滚轮向下转，连闪 20 次。",
+                                    "High beam strobe: pull the stalk toward you three times in AP to start, once to stop, 70 ms on/off. Rear fog strobe: hold the right scroll wheel and scroll the left wheel down; it flashes 20 times."))
+                    }
                 }
             }
 
@@ -1459,6 +1482,71 @@ struct LightingFeaturesView: View {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(1))
             await environment.refreshEndpoint(P4Route.lightingStats)
+        }
+    }
+}
+
+// MARK: - TLSSC 免重启（baicyber/P4can-No-Reboot）
+
+/// baicyber v3.29.3 分支的免重启开关：状态在 `/api/feifan/status` 的 `eapNr`，
+/// 写入走 `/api/feifan/config?id=eapNr&value=0|1`（NVS 持久化，跨上电保持）。
+/// 官方 3.35.x 的同名功能在 `/api/service-mode/eapnr`，两者字段不同，分开处理。
+struct FeifanNoRebootView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var busy = false
+
+    private var eapNr: [String: P4JSON] {
+        environment.endpointValue(P4Route.feifanStatus)?.objectValue?["eapNr"]?.objectValue ?? [:]
+    }
+    private var enabled: Bool { eapNr["enabled"]?.boolValue ?? false }
+    private var prereq: Bool { eapNr["prereq"]?.boolValue ?? false }
+
+    var body: some View {
+        List {
+            Section {
+                Toggle(L10n.t("TLSSC 免重启", "TLSSC no-reboot"),
+                       isOn: Binding(get: { enabled }, set: { value in Task { await set(value) } }))
+                    .disabled(busy || eapNr.isEmpty)
+            } footer: {
+                Text(L10n.t("缓存车端 0x331 并在每次上电时补发，车机启动就读到改好的配置，不用再重启车机。需要同时打开「封禁车辆」和「TLSSC 恢复」。",
+                            "Caches the stock 0x331 and replays it at every power-on so the head unit boots with the patched config. Requires Banned vehicle and TLSSC restore."))
+            }
+            Section(L10n.t("状态", "Status")) {
+                FWStatusRows(rows: [
+                    (L10n.t("前提", "Prerequisite"),
+                     prereq ? L10n.t("已满足", "Ready") : L10n.t("需开启封禁与 TLSSC 恢复", "Turn on Banned + TLSSC restore")),
+                    (L10n.t("缓存", "Cache"),
+                     eapNr["cacheValid"]?.boolValue == true ? (eapNr["cacheHex"]?.stringValue ?? "—") : "—"),
+                    (L10n.t("车端 0x331", "Stock 0x331"), "\(eapNr["stockRx"]?.intValue ?? 0)"),
+                    (L10n.t("补发 成功 / 失败", "Replay ok / fail"),
+                     "\(eapNr["replayOk"]?.intValue ?? 0) / \(eapNr["replayFail"]?.intValue ?? 0)"),
+                ])
+            }
+        }
+        .listStyle(.insetGrouped)
+        .p4ListStyle()
+        .scrollContentBackground(.hidden)
+        .background(Color.p4Background.ignoresSafeArea())
+        .navigationTitle(L10n.t("TLSSC 免重启", "TLSSC no-reboot"))
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay(alignment: .bottom) { ToastOverlay() }
+        .task { await poll() }
+    }
+
+    private func set(_ value: Bool) async {
+        busy = true
+        defer { busy = false }
+        _ = await fwWrite(environment, path: P4Route.feifanConfig,
+                          query: [P4Param("id", "eapNr"), P4Param("value", value ? "1" : "0")],
+                          storeTo: "/api/feifan/config#eapNr")
+        await environment.refreshEndpoint(P4Route.feifanStatus)
+        Haptics.impact()
+    }
+
+    private func poll() async {
+        while !Task.isCancelled {
+            await environment.refreshEndpoint(P4Route.feifanStatus)
+            try? await Task.sleep(for: .seconds(2))
         }
     }
 }

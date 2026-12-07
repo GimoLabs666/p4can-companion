@@ -51,6 +51,9 @@ enum P4Route {
     static let systemCanGpio = "/api/system/can-gpio"
     static let lightingStats = "/api/lighting/stats"
     static let lightingUpdate = "/api/lighting/update"
+    /// baicyber/P4can-No-Reboot（v3.29.3 分支）：「更多功能」整页与 TLSSC 免重启开关。
+    static let feifanStatus = "/api/feifan/status"
+    static let feifanConfig = "/api/feifan/config"
     static let developerTestStats = "/api/developer-test/stats"
     static let developerTestUpdate = "/api/developer-test/update"
     static let dashboardLanguage = "/api/dashboard/language"
