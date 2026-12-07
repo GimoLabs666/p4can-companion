@@ -57,6 +57,7 @@ final class TSL9BLE: NSObject {
     private var sending: Data?
     private var sendOffset = 0
     private var sendTimer: Task<Void, Never>?
+    private var scanTimeout: Task<Void, Never>?
 
     /// 创建中心管理器并得知蓝牙状态（模拟器会立即变成 .unsupported）。
     func prepare() {
@@ -108,10 +109,11 @@ final class TSL9BLE: NSObject {
         central.scanForPeripherals(withServices: nil, options: [
             CBCentralManagerScanOptionAllowDuplicatesKey: false
         ])
-        // 15 秒后自动停，避免一直扫。
-        Task { [weak self] in
+        // 15 秒后自动停，避免一直扫。重新扫描时取消上一次的计时，免得旧计时提前停掉新的扫描。
+        scanTimeout?.cancel()
+        scanTimeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(15))
-            guard let self, self.link == .scanning else { return }
+            guard !Task.isCancelled, let self, self.link == .scanning else { return }
             self.central?.stopScan()
             self.link = .idle
         }
@@ -233,7 +235,10 @@ extension TSL9BLE: CBCentralManagerDelegate {
                                     didDisconnectPeripheral peripheral: CBPeripheral,
                                     error: Error?) {
         let reason = error?.localizedDescription ?? "disconnected"
+        let id = peripheral.identifier
         MainActor.assumeIsolated {
+            // 用户点「断开」时 disconnect() 已清掉当前外设并回到 idle，这次回调不是故障。
+            guard self.peripheral?.identifier == id else { return }
             self.reset()
             self.link = .failed(reason)
         }

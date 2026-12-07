@@ -82,7 +82,7 @@ struct TSL9View: View {
                     Button(L10n.t("停止", "Stop")) { device.stopScan() }
                 }
             case .failed(let reason):
-                Label(L10n.t("连接失败：\\(reason)", "Failed: \\(reason)"), systemImage: "xmark.octagon")
+                Label(L10n.t("连接失败：\(reason)", "Failed: \(reason)"), systemImage: "xmark.octagon")
                     .font(.footnote)
                     .foregroundStyle(Color.p4Err)
             case .idle:
