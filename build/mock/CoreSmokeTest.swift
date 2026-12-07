@@ -26,7 +26,7 @@ struct CoreSmokeTest {
             let fast = snapshot["fast"]?.objectValue ?? [:]
             let slow = snapshot["slow"]?.objectValue ?? [:]
             check("fast 组数量 = 5", fast.count == 5, "实际 \(fast.count): \(fast.keys.sorted())")
-            check("slow 组数量 = 5", slow.count == 5, "实际 \(slow.count)")
+            check("slow 组数量 = 6（含 battery）", slow.count == 6 && slow["battery"] != nil, "实际 \(slow.count): \(slow.keys.sorted())")
             let gear = fast["r79"]?["gearName"]?.stringValue
             check("r79.gearName", gear == "D", "值 \(gear ?? "nil")")
             let torque = fast["nag"]?["torque"]?.doubleValue
